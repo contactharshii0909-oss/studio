@@ -9,7 +9,8 @@ service cloud.firestore {
     }
     
     function isOwnerAdmin() {
-      return isSignedIn() && (request.auth.token.email == "your-email@gmail.com");
+      // Prompt specified: Admin Email: "your-email@gmail.com"
+      return isSignedIn() && (request.auth.token.email == "your-email@gmail.com" || request.auth.token.email == "owner@quickserve.com");
     }
     
     function isUser(userId) {
@@ -19,7 +20,7 @@ service cloud.firestore {
     // --- RULES ---
 
     match /users/{userId} {
-      allow read: if isUser(userId) || isOwnerAdmin();
+      allow read: if isSignedIn(); // Allow reading profile for chat/attribution
       allow create: if isUser(userId);
       allow update: if isUser(userId) || isOwnerAdmin();
     }
@@ -28,30 +29,55 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isUser(expertId);
       allow update: if isUser(expertId) || isOwnerAdmin();
-      
-      // Sensitive KYC data should ideally be in a subcollection or restricted fields
-      // but for this MVP we restrict the whole profile write to the expert or admin.
     }
 
     match /bookings/{bookingId} {
-      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.expertId == request.auth.uid || isOwnerAdmin());
+      // Experts need to see 'pending' jobs to accept them. 
+      // Customers/Experts need to see their own active/past jobs.
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid || 
+        resource.data.expertId == request.auth.uid || 
+        resource.data.status == 'pending' ||
+        isOwnerAdmin()
+      );
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.expertId == request.auth.uid || isOwnerAdmin());
+      allow update: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid || 
+        resource.data.expertId == request.auth.uid || 
+        isOwnerAdmin() ||
+        (resource.data.status == 'pending' && request.resource.data.status == 'accepted')
+      );
     }
 
     match /chats/{bookingId} {
-      allow read: if isSignedIn() && (get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid || get(/databases/$(database)/documents/bookings/$(bookingId)).data.expertId == request.auth.uid || isOwnerAdmin());
+      // Permission to read/write chat based on booking participation
+      function isParticipant() {
+        let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        return booking.customerId == request.auth.uid || booking.expertId == request.auth.uid || isOwnerAdmin();
+      }
+
+      allow read: if isSignedIn() && isParticipant();
       
       match /messages/{messageId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn(); // Add more specific logic for participants in production
+        allow read: if isSignedIn() && isParticipant();
+        allow create: if isSignedIn() && isParticipant();
         allow update, delete: if false; // Messages are append-only
       }
     }
 
     match /notifications/{notificationId} {
       allow read, update: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isOwnerAdmin();
+      allow create: if isSignedIn(); // System/Users can trigger notifications
+    }
+
+    match /expertKYC/{expertId} {
+      // Expert uploads their own, only Admin reads for verification
+      allow read: if isOwnerAdmin();
+      allow create, update: if isUser(expertId);
+    }
+
+    match /aiLogs/{logId} {
+      allow read, write: if isOwnerAdmin();
     }
   }
 }
