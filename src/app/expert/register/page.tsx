@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,46 +8,70 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SERVICE_CATEGORIES } from '@/lib/constants';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, useFirebase } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
-import { ShieldCheck, Upload } from 'lucide-react';
+import { ShieldCheck, Upload, Loader2, Camera } from 'lucide-react';
+import Image from 'next/image';
 
 export default function ExpertRegisterPage() {
   const { user } = useUser();
-  const db = useFirestore();
+  const { firestore, storage } = useFirebase();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [serviceType, setServiceType] = useState('');
   const [aadhar, setAadhar] = useState('');
   const [pan, setPan] = useState('');
 
+  const [idFile, setIdFile] = useState<File | null>(null);
+  const [idPreview, setIdPreview] = useState<string | null>(null);
+  const idInputRef = useRef<HTMLInputElement>(null);
+
+  const handleIdSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setIdFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setIdPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!idFile) return toast({ title: "Please upload ID for verification", variant: "destructive" });
     
     setIsLoading(true);
     try {
-      // Create/Update User Role
-      await setDoc(doc(db, 'users', user.uid), {
+      // 1. Upload ID
+      const idRef = ref(storage, `experts/verification/${user.uid}_id`);
+      const snapshot = await uploadBytes(idRef, idFile);
+      const idUrl = await getDownloadURL(snapshot.ref);
+
+      // 2. Create Profiles
+      await setDoc(doc(firestore, 'users', user.uid), {
         role: 'expert',
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      // Create Expert Profile
-      await setDoc(doc(db, 'experts', user.uid), {
+      await setDoc(doc(firestore, 'experts', user.uid), {
         id: user.uid,
         serviceType,
         isAvailable: false,
+        isVerified: false,
         kycStatus: 'pending',
+        idUrl,
         kycData: { aadhar, pan },
         rating: 5,
         totalReviews: 0,
+        avgResponseTime: 15,
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Registration Successful", description: "Your profile is under review." });
+      toast({ title: "Registration Successful", description: "Identity uploaded. Review takes 24h." });
       router.push('/dashboard');
     } catch (error: any) {
       toast({ title: "Registration Failed", description: error.message, variant: "destructive" });
@@ -66,16 +89,16 @@ export default function ExpertRegisterPage() {
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
               <ShieldCheck className="w-8 h-8 text-primary" />
             </div>
-            <CardTitle className="text-3xl font-bold">Become an Expert</CardTitle>
-            <CardDescription>Provide your professional details and KYC documents</CardDescription>
+            <CardTitle className="text-3xl font-bold">Expert Verification</CardTitle>
+            <CardDescription>Securely upload identity for trust verification</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label>Service Category</Label>
+                <Label>Service Expertise</Label>
                 <Select onValueChange={setServiceType} required>
                   <SelectTrigger className="glass">
-                    <SelectValue placeholder="Select your expertise" />
+                    <SelectValue placeholder="Select Category" />
                   </SelectTrigger>
                   <SelectContent className="glass">
                     {SERVICE_CATEGORIES.map(cat => (
@@ -85,25 +108,26 @@ export default function ExpertRegisterPage() {
                 </Select>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="aadhar">Aadhar Number</Label>
-                  <Input id="aadhar" value={aadhar} onChange={e => setAadhar(e.target.value)} required placeholder="12-digit number" className="glass" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pan">PAN Card Number</Label>
-                  <Input id="pan" value={pan} onChange={e => setPan(e.target.value)} required placeholder="ABCDE1234F" className="glass" />
+              <div className="space-y-4">
+                <Label>Identification Upload (Aadhar/PAN/License)</Label>
+                <div 
+                  onClick={() => idInputRef.current?.click()}
+                  className="relative h-48 rounded-2xl border-2 border-dashed border-primary/20 bg-primary/5 flex flex-col items-center justify-center cursor-pointer group"
+                >
+                  {idPreview ? (
+                    <Image src={idPreview} alt="ID Preview" fill className="object-cover rounded-xl" />
+                  ) : (
+                    <div className="text-center p-4">
+                      <Upload className="w-8 h-8 text-primary/40 mx-auto mb-2" />
+                      <p className="text-xs font-bold uppercase tracking-widest text-primary/60">Click to Upload</p>
+                    </div>
+                  )}
+                  <input ref={idInputRef} type="file" accept="image/*" className="hidden" onChange={handleIdSelect} />
                 </div>
               </div>
 
-              <div className="p-8 border-2 border-dashed border-primary/20 rounded-2xl bg-primary/5 text-center">
-                <Upload className="w-10 h-10 text-primary/40 mx-auto mb-2" />
-                <p className="text-sm font-medium">Upload KYC Documents (PDF/JPG)</p>
-                <p className="text-xs text-muted-foreground mt-1">In this demo, manually enter the IDs above.</p>
-              </div>
-
-              <Button type="submit" className="w-full h-12 rounded-full text-lg shadow-lg" disabled={isLoading}>
-                {isLoading ? "Processing..." : "Submit for Verification"}
+              <Button type="submit" className="w-full h-14 rounded-full text-lg font-bold bg-premium-gradient" disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Submit for Verification"}
               </Button>
             </form>
           </CardContent>

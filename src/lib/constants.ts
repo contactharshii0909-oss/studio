@@ -17,6 +17,7 @@ export const JOB_STATUS = {
   PENDING: 'pending',
   ACCEPTED: 'accepted',
   EN_ROUTE: 'enroute',
+  ARRIVED: 'arrived',
   STARTED: 'started',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
