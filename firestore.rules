@@ -46,8 +46,8 @@ service cloud.firestore {
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
         resource.data.expertId == request.auth.uid ||
-        (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.resource.data.expertId == request.auth.uid) ||
-        (request.resource.data.lat is number && request.resource.data.lng is number)
+        // Allow an expert to accept a pending job
+        (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.resource.data.expertId == request.auth.uid)
       );
       
       allow delete: if isOwnerAdmin();
@@ -56,6 +56,11 @@ service cloud.firestore {
     match /liveLocations/{userId} {
       allow read: if isSignedIn();
       allow write: if isUser(userId);
+    }
+
+    match /service_categories/{categoryId} {
+      allow read: if isSignedIn();
+      allow write: if isOwnerAdmin();
     }
 
     match /chats/{bookingId} {
