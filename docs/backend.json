@@ -54,24 +54,17 @@
       },
       "required": ["id", "customerId", "expertId", "status", "createdAt"]
     },
-    "AppConfig": {
+    "LiveLocation": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AppConfig",
+      "title": "LiveLocation",
       "type": "object",
-      "description": "Global application configuration documents.",
+      "description": "Real-time coordinate data for a user.",
       "properties": {
-        "name": { "type": "string" },
-        "address": { "type": "string" },
-        "status": { "type": "string" },
-        "coords": {
-          "type": "object",
-          "properties": {
-            "lat": { "type": "number" },
-            "lng": { "type": "number" }
-          }
-        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
-      }
+      },
+      "required": ["lat", "lng", "updatedAt"]
     }
   },
   "auth": {
@@ -82,7 +75,7 @@
       { "path": "/users/{userId}", "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "User profiles." } },
       { "path": "/experts/{expertId}", "definition": { "entityName": "ExpertProfile", "schema": { "$ref": "#/backend/entities/ExpertProfile" }, "description": "Expert profiles." } },
       { "path": "/bookings/{bookingId}", "definition": { "entityName": "Booking", "schema": { "$ref": "#/backend/entities/Booking" }, "description": "Bookings." } },
-      { "path": "/appConfig/{configId}", "definition": { "entityName": "AppConfig", "schema": { "$ref": "#/backend/entities/AppConfig" }, "description": "Global app configuration like office locations." } }
+      { "path": "/liveLocations/{userId}", "definition": { "entityName": "LiveLocation", "schema": { "$ref": "#/backend/entities/LiveLocation" }, "description": "Real-time user locations." } }
     ]
   }
 }

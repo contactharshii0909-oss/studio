@@ -59,6 +59,11 @@ service cloud.firestore {
       allow delete: if isOwnerAdmin();
     }
 
+    match /liveLocations/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isUser(userId);
+    }
+
     match /chats/{bookingId} {
       function isParticipant() {
         let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
