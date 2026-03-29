@@ -53,6 +53,25 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "customerId", "expertId", "status", "createdAt"]
+    },
+    "AppConfig": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AppConfig",
+      "type": "object",
+      "description": "Global application configuration documents.",
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "status": { "type": "string" },
+        "coords": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -63,7 +82,7 @@
       { "path": "/users/{userId}", "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "User profiles." } },
       { "path": "/experts/{expertId}", "definition": { "entityName": "ExpertProfile", "schema": { "$ref": "#/backend/entities/ExpertProfile" }, "description": "Expert profiles." } },
       { "path": "/bookings/{bookingId}", "definition": { "entityName": "Booking", "schema": { "$ref": "#/backend/entities/Booking" }, "description": "Bookings." } },
-      { "path": "/chats/{bookingId}/messages/{messageId}", "definition": { "entityName": "ChatMessage", "schema": { "$ref": "#/backend/entities/ChatMessage" }, "description": "Chat messages." } }
+      { "path": "/appConfig/{configId}", "definition": { "entityName": "AppConfig", "schema": { "$ref": "#/backend/entities/AppConfig" }, "description": "Global app configuration like office locations." } }
     ]
   }
 }
