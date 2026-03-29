@@ -65,6 +65,19 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["lat", "lng", "updatedAt"]
+    },
+    "ServiceCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceCategory",
+      "type": "object",
+      "description": "A service category for users to choose from.",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "glowColor": { "type": "string" }
+      },
+      "required": ["title", "description", "icon"]
     }
   },
   "auth": {
@@ -75,7 +88,8 @@
       { "path": "/users/{userId}", "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "User profiles." } },
       { "path": "/experts/{expertId}", "definition": { "entityName": "ExpertProfile", "schema": { "$ref": "#/backend/entities/ExpertProfile" }, "description": "Expert profiles." } },
       { "path": "/bookings/{bookingId}", "definition": { "entityName": "Booking", "schema": { "$ref": "#/backend/entities/Booking" }, "description": "Bookings." } },
-      { "path": "/liveLocations/{userId}", "definition": { "entityName": "LiveLocation", "schema": { "$ref": "#/backend/entities/LiveLocation" }, "description": "Real-time user locations." } }
+      { "path": "/liveLocations/{userId}", "definition": { "entityName": "LiveLocation", "schema": { "$ref": "#/backend/entities/LiveLocation" }, "description": "Real-time user locations." } },
+      { "path": "/service_categories/{categoryId}", "definition": { "entityName": "ServiceCategory", "schema": { "$ref": "#/backend/entities/ServiceCategory" }, "description": "Available service categories." } }
     ]
   }
 }
