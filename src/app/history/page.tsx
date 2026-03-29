@@ -13,7 +13,7 @@ export default function BookingHistoryPage() {
   const { user } = useUser();
   const db = useFirestore();
 
-  // Explicitly filtered by customerId
+  // Explicitly filtered by customerId to satisfy security rules
   const customerHistoryQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -26,7 +26,7 @@ export default function BookingHistoryPage() {
 
   const { data: customerHistory, isLoading: isCustomerLoading } = useCollection(customerHistoryQuery);
 
-  // Explicitly filtered by expertId
+  // Explicitly filtered by expertId to satisfy security rules
   const expertHistoryQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -39,13 +39,14 @@ export default function BookingHistoryPage() {
 
   const { data: expertHistory, isLoading: isExpertLoading } = useCollection(expertHistoryQuery);
 
+  // Merge and sort client-side to provide a unified view without triggering list permissions on the whole collection
   const allHistory = [...(customerHistory || []), ...(expertHistory || [])].sort((a, b) => {
     const timeA = a.createdAt?.seconds || 0;
     const timeB = b.createdAt?.seconds || 0;
     return timeB - timeA;
   });
 
-  if (!user) return <div className="min-h-screen pt-32 text-center">Please login.</div>;
+  if (!user) return <div className="min-h-screen pt-32 text-center">Please login to view history.</div>;
 
   return (
     <div className="min-h-screen pb-20">

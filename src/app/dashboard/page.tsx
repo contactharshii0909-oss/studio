@@ -58,15 +58,16 @@ export default function DashboardPage() {
 
 function CustomerDashboard({ userId }: { userId: string }) {
   const db = useFirestore();
-  // Filtered by customerId to match security rules
-  const bookingsQuery = useMemoFirebase(() => 
-    query(
+  // Filtered by customerId to match security rules and ensure the query is authorized
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!userId) return null;
+    return query(
       collection(db, 'bookings'), 
       where('customerId', '==', userId), 
       orderBy('createdAt', 'desc'),
       limit(10)
-    )
-  , [db, userId]);
+    );
+  }, [db, userId]);
   const { data: allBookings } = useCollection(bookingsQuery);
 
   const activeBookings = allBookings?.filter(b => b.status !== 'completed' && b.status !== 'cancelled') || [];
@@ -149,7 +150,7 @@ function CustomerDashboard({ userId }: { userId: string }) {
 
 function ExpertDashboard({ userId }: { userId: string }) {
   const db = useFirestore();
-  const expertRef = useMemoFirebase(() => doc(db, 'experts', userId), [db, userId]);
+  const expertRef = useMemoFirebase(() => userId ? doc(db, 'experts', userId) : null, [db, userId]);
   const { data: expertProfile } = useDoc(expertRef);
   const [online, setOnline] = useState(false);
 
@@ -181,9 +182,14 @@ function ExpertDashboard({ userId }: { userId: string }) {
   const { data: jobRequests } = useCollection(pendingJobsQuery);
 
   // 2. Active jobs for this expert (allowed by rules: expertId == uid)
-  const activeJobsQuery = useMemoFirebase(() => 
-    query(collection(db, 'bookings'), where('expertId', '==', userId), where('status', '!=', 'completed'), limit(10))
-  , [db, userId]);
+  const activeJobsQuery = useMemoFirebase(() => {
+    if (!userId) return null;
+    return query(
+      collection(db, 'bookings'), 
+      where('expertId', '==', userId), 
+      limit(10)
+    );
+  }, [db, userId]);
   const { data: myActiveJobs } = useCollection(activeJobsQuery);
 
   return (
