@@ -34,16 +34,12 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow get: if isSignedIn() && (
+      // Merged get and list into read to support filtered queries
+      allow read: if isSignedIn() && (
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
         resource.data.expertId == request.auth.uid ||
         resource.data.status == 'pending'
-      );
-
-      allow list: if isSignedIn() && (
-        isOwnerAdmin() ||
-        (request.query.limit <= 100)
       );
       
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
