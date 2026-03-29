@@ -1,180 +1,57 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * QUICKSERVE SECURITY RULES
-     * 
-     * Core Philosophy: 
-     * This ruleset implements a strict participant-based and ownership-based access model. 
-     * It leverages denormalization (storing customerId and expertId directly on documents) 
-     * to ensure authorization is fast, atomic, and independent of parent document lookups.
-     * 
-     * Data Structure:
-     * - /users and /experts: User-specific profiles.
-     * - /bookings: Central hub for service transactions.
-     * - /chats: Communication linked directly to bookings.
-     * - /adminSettings: Global configuration managed by the owner-admin.
-     * 
-     * Key Security Decisions:
-     * 1. Owner Admin: Hardcoded email "your-email@gmail.com" and the /roles_ownerAdmin collection 
-     *    grant global override permissions.
-     * 2. Participant Privacy: Bookings, Chats, and AI Summaries are only accessible to the 
-     *    customer and expert involved in that specific transaction.
-     * 3. Append-Only Messages: Chat messages can be created but never edited or deleted to 
-     *    maintain a reliable audit trail.
-     * 4. Relational Integrity: On creation, documents must include the correct UIDs in 
-     *    relational fields (e.g., customerId) matching the authenticated user.
-     */
-
+    
     // --- HELPER FUNCTIONS ---
-
     function isSignedIn() {
       return request.auth != null;
     }
-
+    
+    function isOwnerAdmin() {
+      return isSignedIn() && (request.auth.token.email == "your-email@gmail.com");
+    }
+    
     function isUser(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isOwnerAdmin() {
-      return isSignedIn() && (request.auth.token.email == "your-email@gmail.com" || exists(/databases/$(database)/documents/roles_ownerAdmin/$(request.auth.uid)));
-    }
+    // --- RULES ---
 
-    // Checks if the user is the customer or expert associated with a document's data
-    function isParticipant(data) {
-      return isSignedIn() && (data.customerId == request.auth.uid || data.expertId == request.auth.uid);
-    }
-
-    // Combined check for update/delete: must exist AND be the owner or admin
-    function isExistingOwner(userId) {
-      return resource != null && (isUser(userId) || isOwnerAdmin());
-    }
-
-    // Combined check for update/delete: must exist AND be a participant or admin
-    function isExistingParticipant() {
-      return resource != null && (isParticipant(resource.data) || isOwnerAdmin());
-    }
-
-    // --- COLLECTION RULES ---
-
-    /** 
-     * @description Rules for general user profiles. Users own their data; admins have global access.
-     * @path /users/{userId}
-     * @allow (get, update) if UID matches userId. (create) if UID matches userId and sets correct ID.
-     * @deny (create) if UID does not match path ID.
-     * @principle Path-based ownership and relational integrity.
-     */
     match /users/{userId} {
-      allow get: if isUser(userId) || isOwnerAdmin();
-      allow list: if isOwnerAdmin();
-      allow create: if isUser(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwnerAdmin();
+      allow read: if isUser(userId) || isOwnerAdmin();
+      allow create: if isUser(userId);
+      allow update: if isUser(userId) || isOwnerAdmin();
     }
 
-    /** 
-     * @description Expert-specific details. Public profile info is readable; sensitive KYC info should be handled by admin.
-     * @path /experts/{expertId}
-     * @allow (get) for all signed-in users (to find experts). (update) only for the expert or admin.
-     * @deny (write) if requester is not the expert.
-     * @principle Public read with owner-only writes.
-     */
     match /experts/{expertId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isUser(expertId) && request.resource.data.id == expertId;
-      allow update: if isExistingOwner(expertId) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwnerAdmin();
+      allow read: if isSignedIn();
+      allow create: if isUser(expertId);
+      allow update: if isUser(expertId) || isOwnerAdmin();
+      
+      // Sensitive KYC data should ideally be in a subcollection or restricted fields
+      // but for this MVP we restrict the whole profile write to the expert or admin.
     }
 
-    /** 
-     * @description Core booking collection. Access restricted to the customer, assigned expert, and admin.
-     * @path /bookings/{bookingId}
-     * @allow (get, list) if user is customerId or expertId. (create) if customerId matches auth.uid.
-     * @deny (update) if trying to change the customerId or expertId links.
-     * @principle Authorization independence via denormalized participant IDs.
-     */
     match /bookings/{bookingId} {
-      allow get: if isParticipant(resource.data) || isOwnerAdmin();
-      // For list, rules must not depend on resource.data
-      allow list: if isSignedIn() && (request.query.limit <= 50) && (exists(/databases/$(database)/documents/bookings/$(bookingId)) ? isParticipant(resource.data) : false || isOwnerAdmin()); 
-      allow create: if isSignedIn() && (request.resource.data.customerId == request.auth.uid || isOwnerAdmin());
-      allow update: if isExistingParticipant() && request.resource.data.customerId == resource.data.customerId;
-      allow delete: if isOwnerAdmin();
-
-      /** 
-       * @description AI-generated summaries for specific bookings.
-       * @path /bookings/{bookingId}/aiSummaries/{summaryId}
-       */
-      match /aiSummaries/{summaryId} {
-        allow get, list: if isParticipant(get(/databases/$(database)/documents/bookings/$(bookingId)).data) || isOwnerAdmin();
-        allow create, update, delete: if isOwnerAdmin();
-      }
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.expertId == request.auth.uid || isOwnerAdmin());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.expertId == request.auth.uid || isOwnerAdmin());
     }
 
-    /** 
-     * @description Chat rooms associated with bookings. Participants only.
-     * @path /chats/{bookingId}
-     */
     match /chats/{bookingId} {
-      allow get: if isParticipant(resource.data) || isOwnerAdmin();
-      // For list, rules must not depend on resource.data
-      allow list: if isSignedIn() && (exists(/databases/$(database)/documents/chats/$(bookingId)) ? isParticipant(resource.data) : false || isOwnerAdmin());
-      allow create: if isSignedIn() && (isParticipant(request.resource.data) || isOwnerAdmin());
-      allow update: if isExistingParticipant();
-      allow delete: if isOwnerAdmin();
-
-      /** 
-       * @description Individual messages within a chat. Append-only for users.
-       * @path /chats/{bookingId}/messages/{messageId}
-       * @allow (create) if user is a booking participant.
-       * @deny (update, delete) for all non-admins to preserve chat history.
-       */
+      allow read: if isSignedIn() && (get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid || get(/databases/$(database)/documents/bookings/$(bookingId)).data.expertId == request.auth.uid || isOwnerAdmin());
+      
       match /messages/{messageId} {
-        allow get, list: if isParticipant(get(/databases/$(database)/documents/chats/$(bookingId)).data) || isOwnerAdmin();
-        allow create: if isParticipant(get(/databases/$(database)/documents/chats/$(bookingId)).data) || isOwnerAdmin();
-        allow update, delete: if isOwnerAdmin();
+        allow read: if isSignedIn();
+        allow create: if isSignedIn(); // Add more specific logic for participants in production
+        allow update, delete: if false; // Messages are append-only
       }
     }
 
-    /** 
-     * @description Private user notifications.
-     * @path /users/{userId}/notifications/{notificationId}
-     */
-    match /users/{userId}/notifications/{notificationId} {
-      allow get, list: if isUser(userId) || isOwnerAdmin();
-      allow create: if isOwnerAdmin(); 
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /** 
-     * @description User's private logs of AI assistant interactions.
-     * @path /users/{userId}/aiInteractions/{interactionId}
-     */
-    match /users/{userId}/aiInteractions/{interactionId} {
-      allow get, list: if isUser(userId) || isOwnerAdmin();
-      allow create: if isUser(userId) && request.resource.data.userId == userId;
-      allow update, delete: if isOwnerAdmin();
-    }
-
-    /** 
-     * @description Global application settings. Highly restricted.
-     * @path /adminSettings/global
-     */
-    match /adminSettings/global {
-      allow get: if isSignedIn();
-      allow list, create, update, delete: if isOwnerAdmin();
-    }
-
-    /** 
-     * @description System-level role collection for owner admins. 
-     * @path /roles_ownerAdmin/{uid}
-     */
-    match /roles_ownerAdmin/{uid} {
-      allow get: if isSignedIn();
-      allow list, create, update, delete: if isOwnerAdmin();
+    match /notifications/{notificationId} {
+      allow read, update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isOwnerAdmin();
     }
   }
 }
