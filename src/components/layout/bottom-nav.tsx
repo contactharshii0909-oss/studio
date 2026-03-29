@@ -1,4 +1,3 @@
-
 "use client"
 
 import Link from 'next/link';
@@ -6,12 +5,18 @@ import { usePathname } from 'next/navigation';
 import { LayoutDashboard, History, PlusCircle, User, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
+import { useState, useEffect } from 'react';
 
 export function BottomNav() {
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const { user } = useUser();
 
-  if (!user) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || !user) return null;
 
   const navItems = [
     { label: 'Home', icon: Home, href: '/' },

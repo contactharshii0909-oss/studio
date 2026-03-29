@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import { detectServiceAndUrgency } from '@/ai/flows/service-detection-flow';
 import { aiJobDescriptionProcessing } from '@/ai/flows/ai-job-description-processing';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { LucideIcon, Sparkles, Wand2, ArrowLeft, ArrowRight, Loader2, Mic, Brain, Search, CheckCircle, StopCircle } from 'lucide-react';
+import { LucideIcon, Sparkles, Wand2, ArrowLeft, ArrowRight, Loader2, Mic, Brain, Search, StopCircle } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -22,6 +22,7 @@ import { GlassCard } from '@/components/ui/glass-card';
 type Step = 'category' | 'description' | 'summary' | 'confirming';
 
 export function BookingWizard() {
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const { user } = useUser();
   const db = useFirestore();
@@ -37,6 +38,10 @@ export function BookingWizard() {
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const audioChunks = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const startRecording = async () => {
     try {
@@ -90,11 +95,8 @@ export function BookingWizard() {
     setIsProcessing(true);
     setAiStatus('detecting');
     try {
-      // 1. Detect Category & Urgency (HuggingFace)
       const detection = await detectServiceAndUrgency({ text });
-      
       setAiStatus('thinking');
-      // 2. Structured Summary (Gemini/OpenRouter)
       const result = await aiJobDescriptionProcessing({ jobDescription: text });
       
       setAiResult({
@@ -120,13 +122,14 @@ export function BookingWizard() {
 
     setStep('confirming');
     try {
+      const otp = Math.floor(1000 + Math.random() * 9000).toString();
       const bookingDoc = await addDoc(collection(db, 'bookings'), {
         customerId: user.uid,
         expertId: 'pending',
         status: 'pending',
         serviceCategory: category || aiResult?.serviceCategory || 'Other',
         description: description,
-        otp: Math.floor(1000 + Math.random() * 9000).toString(),
+        otp: otp,
         aiSummary: aiResult || null,
         urgency: aiResult?.urgency || 'Medium',
         createdAt: serverTimestamp(),
@@ -142,6 +145,8 @@ export function BookingWizard() {
       setStep('summary');
     }
   };
+
+  if (!mounted) return null;
 
   return (
     <div className="max-w-3xl mx-auto w-full">

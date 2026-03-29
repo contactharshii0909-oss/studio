@@ -15,9 +15,9 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { GlassCard } from '@/components/ui/glass-card';
 import { ChatBubble } from '@/components/ui/chat-bubble';
-import { chatWithAI } from '@/ai/flows/ai-chat-flow';
 import dynamic from 'next/dynamic';
 import { JOB_STATUS } from '@/lib/constants';
+import { Label } from '@/components/ui/label';
 
 const LiveTrackingMap = dynamic(() => import('@/components/booking/LiveTrackingMap'), { 
   ssr: false,
@@ -33,6 +33,7 @@ const STATUS_STEPS = [
 ];
 
 export default function BookingDetailPage() {
+  const [mounted, setMounted] = useState(false);
   const { id } = useParams();
   const { user } = useUser();
   const db = useFirestore();
@@ -46,18 +47,27 @@ export default function BookingDetailPage() {
   const [newMessage, setNewMessage] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
-  const [isAiThinking, setIsAiThinking] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  if (!mounted || isBookingLoading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
+  }
+
+  if (!booking) return <div className="min-h-screen pt-32 text-center text-xl font-black">Booking not found.</div>;
 
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !user || !id) return;
     const msg = newMessage;
     setNewMessage('');
 
-    await addDoc(collection(db, 'chats', id as string, 'messages'), {
+    addDoc(collection(db, 'chats', id as string, 'messages'), {
       text: msg,
       senderId: user.uid,
       senderRole: user.uid === booking?.customerId ? 'customer' : 'expert',
@@ -67,7 +77,7 @@ export default function BookingDetailPage() {
 
   const handleUpdateStatus = async (status: string) => {
     if (!bookingRef) return;
-    await updateDoc(bookingRef, { status, updatedAt: serverTimestamp() });
+    updateDoc(bookingRef, { status, updatedAt: serverTimestamp() });
     toast({ title: `Status: ${status.toUpperCase()}` });
   };
 
@@ -76,7 +86,7 @@ export default function BookingDetailPage() {
       setIsVerifying(true);
       if (bookingRef) {
         const nextStatus = booking.status === JOB_STATUS.ARRIVED ? JOB_STATUS.STARTED : JOB_STATUS.COMPLETED;
-        await updateDoc(bookingRef, { status: nextStatus, updatedAt: serverTimestamp() });
+        updateDoc(bookingRef, { status: nextStatus, updatedAt: serverTimestamp() });
         toast({ title: "OTP Verified" });
         setOtpInput('');
       }
@@ -85,9 +95,6 @@ export default function BookingDetailPage() {
       toast({ title: "Invalid OTP", variant: "destructive" });
     }
   };
-
-  if (isBookingLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
-  if (!booking) return <div className="min-h-screen pt-32 text-center text-xl font-black">Booking not found.</div>;
 
   const isExpert = user?.uid === booking.expertId;
   const isCustomer = user?.uid === booking.customerId;
@@ -163,7 +170,7 @@ export default function BookingDetailPage() {
             <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
               <ScrollArea className="flex-1 p-8">
                 <div className="space-y-4">
-                  {messages?.sort((a,b) => a.createdAt?.seconds - b.createdAt?.seconds).map((msg: any) => (
+                  {messages?.sort((a,b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)).map((msg: any) => (
                     <ChatBubble 
                         key={msg.id}
                         text={msg.text}

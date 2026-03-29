@@ -10,19 +10,10 @@ import { Label } from '@/components/ui/label';
 import { GlassCard } from '@/components/ui/glass-card';
 import { toast } from '@/hooks/use-toast';
 import { 
-  User, 
-  Phone, 
-  Calendar as CalendarIcon, 
   Camera, 
-  Mic, 
   Loader2, 
-  CheckCircle2, 
-  Clock,
-  MapPin,
-  Navigation,
   Sparkles
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { analyzeBookingRequest } from '@/ai/flows/ai-booking-analysis';
@@ -33,9 +24,9 @@ const MapPicker = dynamic(() => import('./MapPicker'), {
 });
 
 export function ServiceBookingForm() {
+  const [mounted, setMounted] = useState(false);
   const { user } = useUser();
   const { firestore, storage } = useFirebase();
-  const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -58,6 +49,8 @@ export function ServiceBookingForm() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+
+  if (!mounted) return null;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
@@ -85,10 +78,8 @@ export function ServiceBookingForm() {
 
     setIsLoading(true);
     try {
-      // 1. AI Analysis
       const aiResults = await analyzeBookingRequest({ jobDescription: formData.description });
 
-      // 2. Uploads
       let imageUrl = '';
       if (imageFile) {
         const imageRef = ref(storage, `bookings/images/${Date.now()}_${imageFile.name}`);
@@ -96,7 +87,6 @@ export function ServiceBookingForm() {
         imageUrl = await getDownloadURL(snapshot.ref);
       }
 
-      // 3. Save
       await addDoc(collection(firestore, 'bookings'), {
         customerId: user.uid,
         name: formData.name || user.displayName || 'Customer',
@@ -131,8 +121,6 @@ export function ServiceBookingForm() {
       setIsLoading(false);
     }
   };
-
-  if (!mounted) return null;
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 pb-24">

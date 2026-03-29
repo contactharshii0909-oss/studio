@@ -17,8 +17,10 @@ import { useUser, useAuth, useDoc, useFirestore, useMemoFirebase } from '@/fireb
 import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { useState, useEffect } from 'react';
 
 export function Navbar() {
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useUser();
@@ -28,7 +30,12 @@ export function Navbar() {
   const userProfileRef = useMemoFirebase(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile } = useDoc(userProfileRef);
 
-  // Hardcoded Admin Hide Logic
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   const isOwner = user?.email && OWNER_EMAILS.includes(user.email);
   const role = profile?.role || 'customer';
 
@@ -59,7 +66,6 @@ export function Navbar() {
               <History className="w-4 h-4" />
               History
             </NavLink>
-            {/* Admin link completely removed from DOM for non-owners */}
             {isOwner && (
               <NavLink href="/admin/dashboard" active={pathname.startsWith('/admin')} className="text-primary font-black">
                 <Shield className="w-4 h-4" />
