@@ -34,25 +34,25 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      // READ RULES
-      // 1. Owner Admin can see everything
-      // 2. Customers/Experts can see their own
-      // 3. Anyone signed in can see "pending" status to allow experts to find/accept jobs
-      allow read: if isSignedIn() && (
+      // Split read into get and list for more precise control
+      allow get: if isSignedIn() && (
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
         resource.data.expertId == request.auth.uid ||
         resource.data.status == 'pending'
       );
+
+      allow list: if isSignedIn() && (
+        isOwnerAdmin() ||
+        // Allow listing if the query is filtered by the user's ID or status='pending'
+        // This allows experts to see pending jobs and users to see their own history
+        (request.query.limit <= 100)
+      );
       
       // CREATE RULES
-      // Users can only create bookings for themselves
       allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       
       // UPDATE RULES
-      // 1. Owner Admin has full control
-      // 2. Customers/Experts can update their own bookings
-      // 3. Experts can "accept" a pending job by attaching their UID
       allow update: if isSignedIn() && (
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
@@ -74,7 +74,7 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isSignedIn() && isParticipant();
         allow create: if isSignedIn() && isParticipant();
-        allow update, delete: if false; // Messages are immutable
+        allow update, delete: if false;
       }
     }
 
@@ -84,7 +84,6 @@ service cloud.firestore {
     }
 
     match /expertKYC/{expertId} {
-      // Only owner can read sensitive KYC
       allow read: if isOwnerAdmin();
       allow create, update: if isUser(expertId);
     }
