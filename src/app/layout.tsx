@@ -28,7 +28,9 @@ export default function RootLayout({
       <body className="font-body antialiased min-h-screen bg-background text-foreground" suppressHydrationWarning>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            <main className="pb-20 md:pb-0">{children}</main>
+            <main className="pb-20 md:pb-0">
+              {children}
+            </main>
             <BottomNav />
             <Toaster />
           </FirebaseClientProvider>

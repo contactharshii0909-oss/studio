@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, type ReactNode } from 'react';
+import React, { useMemo, type ReactNode } from 'react';
 import { FirebaseProvider } from '@/firebase/provider';
 import { initializeFirebase } from '@/firebase';
 
@@ -8,14 +8,14 @@ interface FirebaseClientProviderProps {
   children: ReactNode;
 }
 
+/**
+ * FirebaseClientProvider initializes the Firebase SDK on the client side.
+ * It ensures that Firebase services are only instantiated in a browser environment
+ * and provides them to the rest of the application via FirebaseProvider.
+ */
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const firebaseServices = useMemo(() => {
+    // Ensure Firebase is only initialized on the client.
     if (typeof window === 'undefined') return null;
     try {
       return initializeFirebase();
@@ -25,8 +25,9 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
     }
   }, []);
 
-  // During SSR or early hydration, we still render the Provider 
-  // with null services to avoid "useFirebase must be used within a FirebaseProvider" errors.
+  // We provide the services to the FirebaseProvider.
+  // Structural div with visibility:hidden was removed to prevent hydration mismatches.
+  // Content visibility is now managed within individual components or via the provider context.
   return (
     <FirebaseProvider
       firebaseApp={firebaseServices?.firebaseApp ?? null}
@@ -34,9 +35,7 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
       firestore={firebaseServices?.firestore ?? null}
       storage={firebaseServices?.storage ?? null}
     >
-      <div style={!mounted ? { visibility: 'hidden' } : {}} aria-hidden={!mounted}>
-        {children}
-      </div>
+      {children}
     </FirebaseProvider>
   );
 }
