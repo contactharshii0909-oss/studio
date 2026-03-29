@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import { CardContent, CardHeader, CardTitle, CardDescription } from '@/component
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -23,6 +25,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   
@@ -46,6 +49,9 @@ export default function RegisterPage() {
     if (password !== confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
+    if (!privacyAccepted) {
+      newErrors.privacy = 'You must accept the privacy policy';
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -59,15 +65,13 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Update Firebase Auth Profile
       await updateProfile(user, { displayName: fullName });
 
-      // Create Firestore User Profile
       await setDoc(doc(db, 'users', user.uid), {
         id: user.uid,
         name: fullName,
         email: email,
-        role: 'customer', // Default role
+        role: 'customer',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -93,14 +97,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f1f2f8] dark:bg-slate-950 flex flex-col">
+    <div className="min-h-screen bg-indigo-50/30 dark:bg-slate-950 flex flex-col">
       <Navbar />
       
       <div className="flex-1 pt-32 pb-20 px-6 flex items-center justify-center relative overflow-hidden">
-        {/* Decorative Background */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
         
-        <GlassCard className="w-full max-w-md p-0 shadow-2xl border-none overflow-hidden animate-in fade-in zoom-in-95 duration-500 bg-white dark:bg-slate-900 rounded-[12px]">
+        <GlassCard className="w-full max-w-md p-0 shadow-2xl border-none overflow-hidden animate-in fade-in zoom-in-95 duration-500 bg-white dark:bg-slate-900 rounded-[2rem]">
           <CardHeader className="text-center pt-10 pb-6">
             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-neumorphic-sm -rotate-3 hover:rotate-0 transition-transform duration-300">
               <ShieldCheck className="w-8 h-8 text-primary" />
@@ -111,7 +114,6 @@ export default function RegisterPage() {
           
           <CardContent className="px-10 pb-12">
             <form onSubmit={handleRegister} className="space-y-5">
-              {/* Full Name */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 mb-1">
                   <User className="w-4 h-4 text-[#0a1128] dark:text-slate-400" />
@@ -123,14 +125,13 @@ export default function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className={cn(
-                    "h-13 rounded-[12px] border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 text-base focus:ring-primary/20 transition-all",
+                    "h-14 rounded-2xl border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 text-base focus:ring-primary/20 transition-all",
                     errors.fullName && "border-destructive focus:ring-destructive/20"
                   )}
                 />
                 {errors.fullName && <p className="text-[10px] font-black text-destructive uppercase tracking-widest mt-1 ml-1">{errors.fullName}</p>}
               </div>
 
-              {/* Email */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 mb-1">
                   <Mail className="w-4 h-4 text-[#0a1128] dark:text-slate-400" />
@@ -143,14 +144,13 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={cn(
-                    "h-13 rounded-[12px] border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 text-base focus:ring-primary/20 transition-all",
+                    "h-14 rounded-2xl border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 text-base focus:ring-primary/20 transition-all",
                     errors.email && "border-destructive focus:ring-destructive/20"
                   )}
                 />
                 {errors.email && <p className="text-[10px] font-black text-destructive uppercase tracking-widest mt-1 ml-1">{errors.email}</p>}
               </div>
 
-              {/* Password */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 mb-1">
                   <Lock className="w-4 h-4 text-[#0a1128] dark:text-slate-400" />
@@ -163,7 +163,7 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={cn(
-                      "h-13 rounded-[12px] border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 pr-12 text-base focus:ring-primary/20 transition-all",
+                      "h-14 rounded-2xl border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 pr-12 text-base focus:ring-primary/20 transition-all",
                       errors.password && "border-destructive focus:ring-destructive/20"
                     )}
                   />
@@ -178,7 +178,6 @@ export default function RegisterPage() {
                 {errors.password && <p className="text-[10px] font-black text-destructive uppercase tracking-widest mt-1 ml-1">{errors.password}</p>}
               </div>
 
-              {/* Confirm Password */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 mb-1">
                   <Lock className="w-4 h-4 text-[#0a1128] dark:text-slate-400" />
@@ -191,7 +190,7 @@ export default function RegisterPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className={cn(
-                      "h-13 rounded-[12px] border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 pr-12 text-base focus:ring-primary/20 transition-all",
+                      "h-14 rounded-2xl border-slate-200 bg-slate-50/50 dark:bg-slate-800/50 dark:border-white/10 px-5 pr-12 text-base focus:ring-primary/20 transition-all",
                       errors.confirmPassword && "border-destructive focus:ring-destructive/20"
                     )}
                   />
@@ -206,10 +205,24 @@ export default function RegisterPage() {
                 {errors.confirmPassword && <p className="text-[10px] font-black text-destructive uppercase tracking-widest mt-1 ml-1">{errors.confirmPassword}</p>}
               </div>
 
-              {/* Register Button */}
+              <div className="flex items-start space-x-3 pt-2">
+                <Checkbox 
+                  id="privacy" 
+                  checked={privacyAccepted} 
+                  onCheckedChange={(checked) => setPrivacyAccepted(checked as boolean)}
+                  className="mt-1"
+                />
+                <div className="grid gap-1.5 leading-none">
+                  <Label htmlFor="privacy" className="text-xs font-medium text-slate-500 cursor-pointer">
+                    I agree to the <Link href="/privacy" className="text-primary font-bold hover:underline">Privacy Policy</Link> and neural data processing terms.
+                  </Label>
+                  {errors.privacy && <p className="text-[10px] font-black text-destructive uppercase tracking-widest">{errors.privacy}</p>}
+                </div>
+              </div>
+
               <Button 
                 type="submit" 
-                className="w-full h-15 rounded-[12px] text-lg font-black bg-premium-gradient shadow-xl hover:scale-[1.02] active:scale-95 transition-all mt-4" 
+                className="w-full h-16 rounded-[1.5rem] text-lg font-black bg-premium-gradient shadow-xl hover:scale-[1.02] active:scale-95 transition-all mt-4" 
                 disabled={isLoading}
               >
                 {isLoading ? (

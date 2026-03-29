@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -72,6 +73,10 @@
 
   .bg-premium-gradient {
     @apply bg-gradient-to-br from-[#7533E0] to-[#7F82FF];
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
