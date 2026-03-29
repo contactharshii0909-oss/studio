@@ -10,12 +10,18 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useState, useRef, useEffect } from 'react';
-import { Send, MapPin, ShieldCheck, CheckCircle2, Clock, Loader2, KeyRound, Star, MessageCircle, Mic, PhoneCall, Sparkles } from 'lucide-react';
+import { Send, ShieldCheck, CheckCircle2, Clock, Loader2, KeyRound, MessageCircle, Mic, PhoneCall, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { GlassCard } from '@/components/ui/glass-card';
 import { ChatBubble } from '@/components/ui/chat-bubble';
 import { chatWithAI } from '@/ai/flows/ai-chat-flow';
+import dynamic from 'next/dynamic';
+
+const LiveTrackingMap = dynamic(() => import('@/components/booking/LiveTrackingMap'), { 
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-muted animate-pulse rounded-3xl" />
+});
 
 export default function BookingDetailPage() {
   const { id } = useParams();
@@ -177,20 +183,9 @@ export default function BookingDetailPage() {
             </CardContent>
           </GlassCard>
 
-          <GlassCard className="p-8 shadow-xl">
-            <h3 className="font-black text-xs uppercase tracking-[0.2em] mb-6 opacity-50">Live Pulse</h3>
-            <div className="h-48 bg-muted/30 rounded-[2rem] flex flex-col items-center justify-center relative overflow-hidden shadow-neumorphic-sm">
-                <div className="absolute inset-0 shimmer opacity-20" />
-                {booking.status === 'enroute' || booking.status === 'started' ? (
-                  <>
-                    <MapPin className="w-10 h-10 text-primary animate-bounce relative z-10" />
-                    <span className="text-[10px] font-black uppercase tracking-widest mt-4 relative z-10">Neural Tracker Active</span>
-                  </>
-                ) : (
-                  <span className="text-xs font-bold text-center px-10 opacity-30">Tracking will activate when expert begins journey.</span>
-                )}
-            </div>
-          </GlassCard>
+          <div className="h-64">
+            <LiveTrackingMap bookingId={id as string} />
+          </div>
         </div>
 
         {/* Right Column: Chat Interface */}
