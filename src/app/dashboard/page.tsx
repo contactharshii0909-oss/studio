@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Navbar } from '@/components/layout/Navbar';
@@ -8,7 +7,7 @@ import { PlusCircle, Search, ClipboardList, MapPin, Loader2, ArrowRight, CheckCi
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, updateDoc, serverTimestamp, collection, query, where, limit } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, collection, query, where, limit, orderBy } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 import { GlassCard } from '@/components/ui/glass-card';
 
@@ -59,10 +58,18 @@ export default function DashboardPage() {
 
 function CustomerDashboard({ userId }: { userId: string }) {
   const db = useFirestore();
+  // Filtered by customerId to match security rules
   const bookingsQuery = useMemoFirebase(() => 
-    query(collection(db, 'bookings'), where('customerId', '==', userId), where('status', '!=', 'completed'), limit(5))
+    query(
+      collection(db, 'bookings'), 
+      where('customerId', '==', userId), 
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    )
   , [db, userId]);
-  const { data: activeBookings } = useCollection(bookingsQuery);
+  const { data: allBookings } = useCollection(bookingsQuery);
+
+  const activeBookings = allBookings?.filter(b => b.status !== 'completed' && b.status !== 'cancelled') || [];
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -88,7 +95,7 @@ function CustomerDashboard({ userId }: { userId: string }) {
              <div className="w-2 h-8 bg-primary rounded-full" />
              Active Bookings
           </h3>
-          {activeBookings && activeBookings.length > 0 ? (
+          {activeBookings.length > 0 ? (
             <div className="grid gap-6">
               {activeBookings.map(booking => (
                 <Link key={booking.id} href={`/booking/${booking.id}`}>
@@ -167,10 +174,17 @@ function ExpertDashboard({ userId }: { userId: string }) {
     }
   };
 
-  const pendingBookingsQuery = useMemoFirebase(() => 
+  // 1. Pending jobs query (allowed by rules: status == pending)
+  const pendingJobsQuery = useMemoFirebase(() => 
     query(collection(db, 'bookings'), where('status', '==', 'pending'), limit(10))
   , [db]);
-  const { data: jobRequests } = useCollection(pendingBookingsQuery);
+  const { data: jobRequests } = useCollection(pendingJobsQuery);
+
+  // 2. Active jobs for this expert (allowed by rules: expertId == uid)
+  const activeJobsQuery = useMemoFirebase(() => 
+    query(collection(db, 'bookings'), where('expertId', '==', userId), where('status', '!=', 'completed'), limit(10))
+  , [db, userId]);
+  const { data: myActiveJobs } = useCollection(activeJobsQuery);
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -197,6 +211,27 @@ function ExpertDashboard({ userId }: { userId: string }) {
             </div>
         </GlassCard>
 
+        {myActiveJobs && myActiveJobs.length > 0 && (
+          <section>
+            <h3 className="text-2xl font-black mb-8 px-2">Your Active Assignments</h3>
+            <div className="grid gap-6">
+              {myActiveJobs.map(job => (
+                <Link key={job.id} href={`/booking/${job.id}`}>
+                  <GlassCard className="p-8 hover:scale-[1.02]">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <div className="font-black text-xl">{job.serviceCategory}</div>
+                        <div className="text-[10px] font-black uppercase tracking-widest text-primary mt-1">{job.status}</div>
+                      </div>
+                      <ArrowRight className="w-6 h-6" />
+                    </div>
+                  </GlassCard>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section>
           <div className="flex items-center justify-between mb-8 px-2">
             <h3 className="text-2xl font-black">Live Opportunities</h3>
@@ -210,7 +245,7 @@ function ExpertDashboard({ userId }: { userId: string }) {
                     <div className="flex justify-between items-start mb-6">
                        <div>
                           <div className="font-black text-2xl">{job.serviceCategory}</div>
-                          <div className="text-xs text-muted-foreground font-bold mt-1">Requested {new Date(job.createdAt?.seconds * 1000).toLocaleTimeString()}</div>
+                          <div className="text-xs text-muted-foreground font-bold mt-1">Requested {job.createdAt ? new Date(job.createdAt?.seconds * 1000).toLocaleTimeString() : '...'}</div>
                        </div>
                        <div className="text-right glass px-4 py-2 rounded-2xl">
                           <div className="font-black text-2xl text-primary">${job.aiSummary?.estimatedTotal || '150-250'}</div>
@@ -219,14 +254,17 @@ function ExpertDashboard({ userId }: { userId: string }) {
                     </div>
                     <p className="text-lg font-medium text-muted-foreground line-clamp-2 mb-8 italic">"{job.description}"</p>
                     <div className="flex gap-4">
-                       <Button className="flex-1 rounded-[1.5rem] h-14 font-black bg-premium-gradient shadow-lg" onClick={() => {
+                       <Button className="flex-1 rounded-[1.5rem] h-14 font-black bg-premium-gradient shadow-lg" onClick={(e) => {
+                         e.preventDefault();
                          updateDoc(doc(db, 'bookings', job.id), {
                            expertId: userId,
                            status: 'accepted',
                            updatedAt: serverTimestamp()
                          });
                        }}>Accept Job</Button>
-                       <Button variant="ghost" className="rounded-[1.5rem] h-14 px-8 font-bold">Details</Button>
+                       <Button variant="ghost" className="rounded-[1.5rem] h-14 px-8 font-bold" asChild>
+                         <Link href={`/booking/${job.id}`}>Details</Link>
+                       </Button>
                     </div>
                   </div>
                 </GlassCard>

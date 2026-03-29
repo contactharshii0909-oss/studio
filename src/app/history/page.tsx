@@ -2,7 +2,7 @@
 
 import { Navbar } from '@/components/layout/Navbar';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Clock, ArrowRight, CheckCircle2, XCircle, Search, Loader2 } from 'lucide-react';
@@ -13,24 +13,37 @@ export default function BookingHistoryPage() {
   const { user } = useUser();
   const db = useFirestore();
 
-  const historyQuery = useMemoFirebase(() => {
+  // Explicitly filtered by customerId
+  const customerHistoryQuery = useMemoFirebase(() => {
     if (!user) return null;
-    // In a production app, you might need a composite index for this query.
-    // For simplicity, we filter by customer OR expert in memory or use two queries.
-    // Here we check where customerId == user.uid
-    return query(collection(db, 'bookings'), where('customerId', '==', user.uid), orderBy('createdAt', 'desc'));
+    return query(
+      collection(db, 'bookings'), 
+      where('customerId', '==', user.uid), 
+      orderBy('createdAt', 'desc'),
+      limit(50)
+    );
   }, [db, user]);
 
-  const { data: customerHistory, isLoading: isCustomerLoading } = useCollection(historyQuery);
+  const { data: customerHistory, isLoading: isCustomerLoading } = useCollection(customerHistoryQuery);
 
+  // Explicitly filtered by expertId
   const expertHistoryQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(db, 'bookings'), where('expertId', '==', user.uid), orderBy('createdAt', 'desc'));
+    return query(
+      collection(db, 'bookings'), 
+      where('expertId', '==', user.uid), 
+      orderBy('createdAt', 'desc'),
+      limit(50)
+    );
   }, [db, user]);
 
   const { data: expertHistory, isLoading: isExpertLoading } = useCollection(expertHistoryQuery);
 
-  const allHistory = [...(customerHistory || []), ...(expertHistory || [])].sort((a, b) => b.createdAt?.seconds - a.createdAt?.seconds);
+  const allHistory = [...(customerHistory || []), ...(expertHistory || [])].sort((a, b) => {
+    const timeA = a.createdAt?.seconds || 0;
+    const timeB = b.createdAt?.seconds || 0;
+    return timeB - timeA;
+  });
 
   if (!user) return <div className="min-h-screen pt-32 text-center">Please login.</div>;
 
@@ -63,7 +76,7 @@ export default function BookingHistoryPage() {
                       <div>
                         <div className="font-bold text-lg">{booking.serviceCategory}</div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>{new Date(booking.createdAt?.seconds * 1000).toLocaleDateString()}</span>
+                          <span>{booking.createdAt ? new Date(booking.createdAt?.seconds * 1000).toLocaleDateString() : '...'}</span>
                           <span>•</span>
                           <span className="uppercase font-bold tracking-widest">{booking.status}</span>
                         </div>

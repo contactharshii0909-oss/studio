@@ -34,21 +34,28 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      // Experts can read pending jobs
-      // Customers/Experts can read their own
+      // Experts can read pending jobs to accept them
+      // Customers and Experts can read their own bookings
+      // Owner admin can read all
       allow read: if isSignedIn() && (
-        resource.data.customerId == request.auth.uid || 
-        resource.data.expertId == request.auth.uid || 
-        resource.data.status == 'pending' ||
-        isOwnerAdmin()
-      );
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (
-        resource.data.customerId == request.auth.uid || 
-        resource.data.expertId == request.auth.uid || 
         isOwnerAdmin() ||
+        resource.data.customerId == request.auth.uid || 
+        resource.data.expertId == request.auth.uid || 
+        resource.data.status == 'pending'
+      );
+      
+      allow create: if isSignedIn();
+      
+      // Update allowed if user is the customer, the expert, or owner admin
+      // Also allow experts to "accept" a pending job
+      allow update: if isSignedIn() && (
+        isOwnerAdmin() ||
+        resource.data.customerId == request.auth.uid || 
+        resource.data.expertId == request.auth.uid ||
         (resource.data.status == 'pending' && request.resource.data.status == 'accepted')
       );
+      
+      allow delete: if isOwnerAdmin();
     }
 
     match /chats/{bookingId} {
@@ -62,7 +69,7 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isSignedIn() && isParticipant();
         allow create: if isSignedIn() && isParticipant();
-        allow update, delete: if false;
+        allow update, delete: if false; // Messages are immutable
       }
     }
 
@@ -72,6 +79,7 @@ service cloud.firestore {
     }
 
     match /expertKYC/{expertId} {
+      // Only owner can read sensitive KYC
       allow read: if isOwnerAdmin();
       allow create, update: if isUser(expertId);
     }
