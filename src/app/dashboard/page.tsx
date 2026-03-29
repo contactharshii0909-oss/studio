@@ -1,29 +1,51 @@
 "use client"
 
-import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, ClipboardList, MapPin } from 'lucide-react';
+import { PlusCircle, Search, ClipboardList, MapPin, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useState } from 'react';
 
 export default function DashboardPage() {
-  const [role, setRole] = useState<'customer' | 'expert' | null>(null);
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  const userProfileRef = useMemoFirebase(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem('qs_user') || '{}');
-    setRole(user.role || 'customer');
-  }, []);
+  if (isUserLoading || isProfileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  if (!role) return null;
+  if (!user) {
+    return (
+      <div className="min-h-screen pt-32 text-center px-6">
+        <Card className="max-w-md mx-auto glass neumorphic border-none p-8">
+          <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
+          <p className="text-muted-foreground mb-6">Please log in to view your dashboard and manage bookings.</p>
+          <Button asChild className="rounded-full px-8">
+            <Link href="/login">Go to Login</Link>
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
+  const role = profile?.role || 'customer';
 
   return (
     <div className="min-h-screen">
       <Navbar />
       <div className="pt-32 px-6 max-w-7xl mx-auto">
         <header className="mb-12">
-          <h1 className="text-3xl font-bold">Welcome back!</h1>
+          <h1 className="text-3xl font-bold">Welcome back, {profile?.name || user.email}!</h1>
           <p className="text-muted-foreground">Here's what's happening today.</p>
         </header>
 

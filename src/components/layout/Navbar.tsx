@@ -1,10 +1,10 @@
 "use client"
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Shield, LayoutDashboard, History, User, Settings, LogOut, Menu } from 'lucide-react';
+import { Shield, LayoutDashboard, History, User, Settings, LogOut } from 'lucide-react';
 import { ADMIN_EMAIL } from '@/lib/constants';
 import { 
   DropdownMenu, 
@@ -13,37 +13,31 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { useState, useEffect } from 'react';
-
-// Mock user hook for demonstration
-const useUser = () => {
-  const [user, setUser] = useState<{email: string; role: 'customer' | 'expert' | 'admin'} | null>(null);
-  
-  useEffect(() => {
-    // Simulated auth state
-    const saved = localStorage.getItem('qs_user');
-    if (saved) setUser(JSON.parse(saved));
-  }, []);
-
-  const login = (role: 'customer' | 'expert' | 'admin') => {
-    const newUser = { email: role === 'admin' ? ADMIN_EMAIL : `${role}@test.com`, role };
-    localStorage.setItem('qs_user', JSON.stringify(newUser));
-    setUser(newUser);
-  };
-
-  const logout = () => {
-    localStorage.removeItem('qs_user');
-    setUser(null);
-    window.location.href = '/';
-  };
-
-  return { user, login, logout };
-};
+import { useUser, useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, login, logout } = useUser();
+  const router = useRouter();
+  const { user } = useUser();
+  const auth = useAuth();
+  const db = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: profile } = useDoc(userProfileRef);
+
   const isAdmin = user?.email === ADMIN_EMAIL;
+  const role = profile?.role || 'customer';
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.push('/');
+    } catch (error) {
+      console.error("Logout failed", error);
+    }
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between h-16 px-6 glass border-b border-white/20">
@@ -64,7 +58,7 @@ export function Navbar() {
               History
             </NavLink>
             {isAdmin && (
-              <NavLink href="/admin" active={pathname.startsWith('/admin')} className="text-secondary font-semibold">
+              <NavLink href="/admin/dashboard" active={pathname.startsWith('/admin')} className="text-secondary font-semibold">
                 <Shield className="w-4 h-4" />
                 Admin
               </NavLink>
@@ -76,8 +70,12 @@ export function Navbar() {
       <div className="flex items-center gap-4">
         {!user ? (
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => login('customer')}>Demo Customer</Button>
-            <Button variant="secondary" onClick={() => login('expert')}>Demo Expert</Button>
+            <Button variant="ghost" asChild>
+              <Link href="/login">Login</Link>
+            </Button>
+            <Button variant="secondary" asChild>
+              <Link href="/login">Get Started</Link>
+            </Button>
           </div>
         ) : (
           <div className="flex items-center gap-4">
@@ -89,7 +87,7 @@ export function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 glass">
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  {user.role} Account
+                  {role} Account
                 </div>
                 <div className="px-2 py-1.5 text-sm font-medium truncate">
                   {user.email}
@@ -106,7 +104,7 @@ export function Navbar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive cursor-pointer flex items-center gap-2">
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer flex items-center gap-2">
                   <LogOut className="w-4 h-4" /> Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
