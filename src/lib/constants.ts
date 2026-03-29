@@ -14,8 +14,8 @@ export type ServiceCategory = typeof SERVICE_CATEGORIES[number]['id'];
 
 export const JOB_STATUS = {
   PENDING: 'pending',
-  ASSIGNED: 'assigned',
-  EN_ROUTE: 'en_route',
+  ACCEPTED: 'accepted',
+  EN_ROUTE: 'enroute',
   STARTED: 'started',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
