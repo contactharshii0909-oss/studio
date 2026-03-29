@@ -8,7 +8,7 @@ service cloud.firestore {
     }
     
     function isOwnerAdmin() {
-      // Prompt specified: Hardcode owner email: "your-email@gmail.com"
+      // Hardcoded owner emails as requested
       return isSignedIn() && (
         request.auth.token.email == "your-email@gmail.com" || 
         request.auth.token.email == "owner@quickserve.com"
@@ -34,25 +34,30 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      // Experts can read pending jobs to accept them
-      // Customers and Experts can read their own bookings
-      // Owner admin can read all
+      // READ RULES
+      // 1. Owner Admin can see everything
+      // 2. Customers/Experts can see their own
+      // 3. Anyone signed in can see "pending" status to allow experts to find/accept jobs
       allow read: if isSignedIn() && (
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
-        resource.data.expertId == request.auth.uid || 
+        resource.data.expertId == request.auth.uid ||
         resource.data.status == 'pending'
       );
       
-      allow create: if isSignedIn();
+      // CREATE RULES
+      // Users can only create bookings for themselves
+      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
       
-      // Update allowed if user is the customer, the expert, or owner admin
-      // Also allow experts to "accept" a pending job
+      // UPDATE RULES
+      // 1. Owner Admin has full control
+      // 2. Customers/Experts can update their own bookings
+      // 3. Experts can "accept" a pending job by attaching their UID
       allow update: if isSignedIn() && (
         isOwnerAdmin() ||
         resource.data.customerId == request.auth.uid || 
         resource.data.expertId == request.auth.uid ||
-        (resource.data.status == 'pending' && request.resource.data.status == 'accepted')
+        (resource.data.status == 'pending' && request.resource.data.status == 'accepted' && request.resource.data.expertId == request.auth.uid)
       );
       
       allow delete: if isOwnerAdmin();
