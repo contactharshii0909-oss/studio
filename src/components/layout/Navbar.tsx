@@ -1,4 +1,3 @@
-
 "use client"
 
 import Link from 'next/link';
@@ -6,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Shield, LayoutDashboard, History, User, Settings, LogOut } from 'lucide-react';
-import { ADMIN_EMAIL } from '@/lib/constants';
+import { OWNER_EMAILS } from '@/lib/constants';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -29,7 +28,8 @@ export function Navbar() {
   const userProfileRef = useMemoFirebase(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile } = useDoc(userProfileRef);
 
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  // Hardcoded Admin Hide Logic
+  const isOwner = user?.email && OWNER_EMAILS.includes(user.email);
   const role = profile?.role || 'customer';
 
   const handleLogout = async () => {
@@ -42,7 +42,7 @@ export function Navbar() {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between h-16 px-6 glass border-b border-white/20">
+    <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between h-16 px-6 glass lavender-premium border-b border-indigo-100/20">
       <div className="flex items-center gap-8">
         <Link href="/" className="text-xl font-bold tracking-tight text-primary flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-premium-gradient flex items-center justify-center text-white shadow-lg">Q</div>
@@ -59,8 +59,9 @@ export function Navbar() {
               <History className="w-4 h-4" />
               History
             </NavLink>
-            {isAdmin && (
-              <NavLink href="/admin/dashboard" active={pathname.startsWith('/admin')} className="text-secondary font-semibold">
+            {/* Admin link completely removed from DOM for non-owners */}
+            {isOwner && (
+              <NavLink href="/admin/dashboard" active={pathname.startsWith('/admin')} className="text-primary font-black">
                 <Shield className="w-4 h-4" />
                 Admin
               </NavLink>
@@ -88,11 +89,11 @@ export function Navbar() {
                   <User className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 glass">
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <DropdownMenuContent align="end" className="w-56 glass lavender-premium">
+                <div className="px-2 py-1.5 text-[10px] font-black text-muted-foreground uppercase tracking-wider">
                   {role} Account
                 </div>
-                <div className="px-2 py-1.5 text-sm font-medium truncate">
+                <div className="px-2 py-1.5 text-sm font-bold truncate">
                   {user.email}
                 </div>
                 <DropdownMenuSeparator />
@@ -107,7 +108,7 @@ export function Navbar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer flex items-center gap-2">
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer flex items-center gap-2 font-bold">
                   <LogOut className="w-4 h-4" /> Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -124,9 +125,9 @@ function NavLink({ href, children, active, className }: { href: string, children
     <Link 
       href={href} 
       className={cn(
-        "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300",
+        "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-300",
         active 
-          ? "bg-primary/10 text-primary shadow-neumorphic-sm" 
+          ? "bg-primary/10 text-primary shadow-neumorphic-sm gowing-border" 
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
         className
       )}

@@ -1,51 +1,50 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 210 20% 98%; /* #f8f9fb */
+    --background: 225 100% 99%; /* bg-indigo-50/50 look */
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 263 75% 54%; /* #7533E0 */
+    --primary: 263 75% 54%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 239 100% 75%; /* #7F82FF */
+    --secondary: 239 100% 75%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96.1%;
+    --muted: 225 40% 96%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
+    --accent: 225 40% 96%;
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 225 31% 91%;
+    --input: 225 31% 91%;
     --ring: 263 75% 54%;
-    --radius: 1rem;
+    --radius: 1.25rem;
   }
 
   .dark {
-    --background: 222 47% 6%; /* #0f172a / #111827 approx */
+    --background: 222 47% 4%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 11%;
+    --card: 222 47% 8%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 9%;
+    --popover: 222 47% 6%;
     --popover-foreground: 210 40% 98%;
     --primary: 263 75% 65%;
     --primary-foreground: 222 47% 6%;
     --secondary: 239 100% 80%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 217.2 32.6% 12%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --accent: 217.2 32.6% 12%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: 217.2 32.6% 15%;
+    --input: 217.2 32.6% 15%;
     --ring: 263 75% 65%;
   }
 }
@@ -55,16 +54,20 @@
     @apply backdrop-blur-xl bg-white/40 dark:bg-black/40 border border-white/20 dark:border-white/10 shadow-xl;
   }
   
+  .lavender-premium {
+    @apply bg-indigo-50/50 backdrop-blur-xl border border-indigo-100/50 dark:bg-indigo-950/20 dark:border-indigo-500/10;
+  }
+
+  .glowing-border {
+    @apply border border-primary/20 shadow-[0_0_15px_rgba(117,51,224,0.15)];
+  }
+
   .neumorphic {
-    @apply shadow-[8px_8px_16px_rgba(0,0,0,0.05),-8px_-8px_16px_rgba(255,255,255,0.8)] dark:shadow-[8px_8px_16px_rgba(0,0,0,0.4),-4px_-4px_8px_rgba(255,255,255,0.05)] border border-white/10;
+    @apply shadow-neumorphic dark:shadow-neumorphic-dark;
   }
 
   .neumorphic-inset {
-    @apply shadow-[inset_4px_4px_8px_rgba(0,0,0,0.05),inset_-4px_-4px_8px_rgba(255,255,255,0.8)] dark:shadow-[inset_4px_4px_8px_rgba(0,0,0,0.4),inset_-4px_-4px_8px_rgba(255,255,255,0.05)] border-none bg-transparent;
-  }
-
-  .btn-premium {
-    @apply rounded-full px-8 h-12 font-bold transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg;
+    @apply shadow-neumorphic-inset dark:shadow-neumorphic-inset-dark;
   }
 
   .bg-premium-gradient {
@@ -86,14 +89,8 @@
 }
 
 @keyframes ripple {
-  0% {
-    transform: scale(1);
-    opacity: 0.5;
-  }
-  100% {
-    transform: scale(2.5);
-    opacity: 0;
-  }
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(2.5); opacity: 0; }
 }
 
 .shimmer {

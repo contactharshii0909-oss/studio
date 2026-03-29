@@ -67,6 +67,9 @@ export default {
       boxShadow: {
         neumorphic: '8px 8px 16px rgba(0,0,0,0.05), -8px -8px 16px rgba(255,255,255,0.8)',
         'neumorphic-sm': '4px 4px 8px rgba(0,0,0,0.05), -4px -4px 8px rgba(255,255,255,0.8)',
+        'neumorphic-dark': '8px 8px 16px rgba(0,0,0,0.4), -4px -4px 8px rgba(255,255,255,0.05)',
+        'neumorphic-inset': 'inset 4px 4px 8px rgba(0,0,0,0.05), inset -4px -4px 8px rgba(255,255,255,0.8)',
+        'neumorphic-inset-dark': 'inset 4px 4px 8px rgba(0,0,0,0.4), inset -4px -4px 8px rgba(255,255,255,0.05)',
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',

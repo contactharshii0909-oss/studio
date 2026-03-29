@@ -1,4 +1,5 @@
-export const ADMIN_EMAIL = 'owner@quickserve.com';
+export const ADMIN_EMAIL = 'your-email@gmail.com';
+export const OWNER_EMAILS = ['your-email@gmail.com', 'owner@quickserve.com'];
 
 export const SERVICE_CATEGORIES = [
   { id: 'plumbing', name: 'Plumbing', icon: 'Droplets' },
