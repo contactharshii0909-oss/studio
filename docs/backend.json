@@ -1,0 +1,788 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a registered user of the QuickServe platform, storing general personal information and application-wide preferences. This entity serves as the base for both customers and experts.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity. (Primary Key)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for authentication and contact. (Note: Passwords and sensitive auth data are managed externally).",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The primary phone number of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the platform (customer, expert, or admin). The 'admin' role here refers to general administrators; 'owner admin' is a hardcoded email for critical access.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the user's profile picture. (Optional future extension)",
+          "format": "uri"
+        },
+        "customerRating": {
+          "type": "number",
+          "description": "The average rating this user has received as a customer from experts, ranging from 1 to 5. Applicable only if the user has acted as a customer."
+        },
+        "totalReviewsAsCustomer": {
+          "type": "number",
+          "description": "The total number of reviews this user has received as a customer. Applicable only if the user has acted as a customer."
+        },
+        "prefersAI": {
+          "type": "boolean",
+          "description": "Indicates whether the user prefers to use the AI assistant (true) or manual input (false) by default."
+        },
+        "notificationPrefs": {
+          "type": "array",
+          "description": "Notification preferences for the user, allowing individual toggling of various notification types.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "phone",
+        "role",
+        "prefersAI",
+        "notificationPrefs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpertProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ExpertProfile",
+      "type": "object",
+      "description": "Stores specific details for users who act as experts on the platform, extending their UserProfile with professional and operational information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ExpertProfile entity, referencing the associated UserProfile ID. (Primary Key, Foreign Key to UserProfile)"
+        },
+        "serviceType": {
+          "type": "string",
+          "description": "The primary service category the expert provides (e.g., 'Plumber', 'Electrician', 'AC Repair Technician')."
+        },
+        "isAvailable": {
+          "type": "boolean",
+          "description": "Indicates whether the expert is currently online and available to accept new bookings."
+        },
+        "rating": {
+          "type": "number",
+          "description": "The average rating received by the expert from customers, ranging from 1 to 5."
+        },
+        "totalReviewsAsExpert": {
+          "type": "number",
+          "description": "The total number of reviews received by the expert from customers."
+        },
+        "location": {
+          "type": "array",
+          "description": "The expert's current geographical location, used for proximity-based assignment.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "avgResponseTimeSeconds": {
+          "type": "number",
+          "description": "The average time in seconds it takes for the expert to respond to a new job request."
+        },
+        "kycStatus": {
+          "type": "string",
+          "description": "The current KYC (Know Your Customer) verification status of the expert.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kycDocuments": {
+          "type": "array",
+          "description": "URLs to the expert's uploaded KYC documents (Aadhaar front, Aadhaar back, PAN card). Accessible only by the owner admin.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yearsOfExperience": {
+          "type": "number",
+          "description": "The number of years of professional experience the expert has in their service type."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the expert's profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceType",
+        "isAvailable",
+        "rating",
+        "totalReviewsAsExpert",
+        "location",
+        "avgResponseTimeSeconds",
+        "kycStatus",
+        "kycDocuments",
+        "yearsOfExperience",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a single service booking, detailing the job, participants, status, financial aspects, and post-service feedback.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Booking entity. (Primary Key)"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID of the customer who created the booking. (Relationship: UserProfile 1:N Booking)"
+        },
+        "expertId": {
+          "type": "string",
+          "description": "Reference to the ExpertProfile ID of the expert assigned to the booking. (Relationship: ExpertProfile 1:N Booking)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the booking (e.g., 'pending', 'accepted', 'enroute', 'arrived', 'started', 'completed', 'cancelled', 'disputed').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "otpCode": {
+          "type": "string",
+          "description": "The One-Time Password used for securely starting and completing the service."
+        },
+        "customerLocationSnapshot": {
+          "type": "array",
+          "description": "The geographical coordinates (latitude, longitude) of the customer at the time the booking was created.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "expertLocationAtStart": {
+          "type": "array",
+          "description": "The geographical coordinates (latitude, longitude) of the expert at the moment the job was marked as started.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "expertLocationAtEnd": {
+          "type": "array",
+          "description": "The geographical coordinates (latitude, longitude) of the expert at the moment the job was marked as completed.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "serviceCategory": {
+          "type": "string",
+          "description": "The service category selected by the customer for this booking."
+        },
+        "customerJobDescription": {
+          "type": "string",
+          "description": "The detailed description of the job provided by the customer."
+        },
+        "urgencyLevel": {
+          "type": "string",
+          "description": "The urgency level assigned to the booking (e.g., 'low', 'medium', 'high', 'urgent').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseFee": {
+          "type": "number",
+          "description": "The base fee for the service before any materials or commissions."
+        },
+        "materialCosts": {
+          "type": "number",
+          "description": "The cost of materials used by the expert for this service."
+        },
+        "commissionRateAtBooking": {
+          "type": "number",
+          "description": "The commission rate applied to the base fee, snapshotted at the time the booking was created."
+        },
+        "markupRateAtBooking": {
+          "type": "number",
+          "description": "The markup rate applied to material costs, snapshotted at the time the booking was created."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount charged to the customer for this booking, including base fee, materials, commission, and markup."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the booking was initiated by the customer.",
+          "format": "date-time"
+        },
+        "acceptedAt": {
+          "type": "string",
+          "description": "Timestamp when the expert accepted the booking. (Optional)",
+          "format": "date-time"
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "Timestamp when the service officially started, verified by OTP. (Optional)",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "Timestamp when the service was officially completed, verified by OTP. (Optional)",
+          "format": "date-time"
+        },
+        "customerRatingToExpert": {
+          "type": "number",
+          "description": "The rating given by the customer to the expert for this specific booking. (Optional, 1-5)"
+        },
+        "expertRatingToCustomer": {
+          "type": "number",
+          "description": "The rating given by the expert to the customer for this specific booking. (Optional, 1-5)"
+        },
+        "feedbackFromCustomer": {
+          "type": "string",
+          "description": "Textual feedback provided by the customer about the expert or service. (Optional)"
+        },
+        "feedbackFromExpert": {
+          "type": "string",
+          "description": "Textual feedback provided by the expert about the customer or job. (Optional)"
+        },
+        "aiModeUsedForJobDescription": {
+          "type": "boolean",
+          "description": "Indicates whether the AI assistant was used to generate or refine the job description for this booking."
+        },
+        "lastUpdatedAt": {
+          "type": "string",
+          "description": "Timestamp when the booking status or details were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "expertId",
+        "status",
+        "otpCode",
+        "customerLocationSnapshot",
+        "serviceCategory",
+        "customerJobDescription",
+        "urgencyLevel",
+        "baseFee",
+        "materialCosts",
+        "commissionRateAtBooking",
+        "markupRateAtBooking",
+        "totalAmount",
+        "createdAt",
+        "aiModeUsedForJobDescription",
+        "lastUpdatedAt"
+      ]
+    },
+    "Chat": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Chat",
+      "type": "object",
+      "description": "Represents a real-time chat conversation thread specifically linked to a booking between a customer and an expert.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Chat conversation, typically the bookingId. (Primary Key, Foreign Key to Booking)"
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Reference to the Booking entity this chat is associated with. (Relationship: Booking 1:1 Chat)"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID of the customer participating in the chat. (Relationship: UserProfile 1:N Chat)"
+        },
+        "expertId": {
+          "type": "string",
+          "description": "Reference to the ExpertProfile ID of the expert participating in the chat. (Relationship: ExpertProfile 1:N Chat)"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "A preview of the last message sent in this chat, for quick display in a chat list."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the last message was sent or the chat was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "customerId",
+        "expertId",
+        "lastMessagePreview",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Represents an individual message within a Chat conversation, including sender, content, and timestamp.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage entity. (Primary Key)"
+        },
+        "chatId": {
+          "type": "string",
+          "description": "Reference to the Chat entity this message belongs to. (Relationship: Chat 1:N ChatMessage)"
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID of the sender (customer or expert). If the sender is the AI, a specific AI system ID might be used."
+        },
+        "senderRole": {
+          "type": "string",
+          "description": "The role of the sender of the message.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "messageContent": {
+          "type": "string",
+          "description": "The textual content of the message."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional URL to an image attached to the message.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the message was created and sent.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "chatId",
+        "senderId",
+        "senderRole",
+        "messageContent",
+        "createdAt"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a single notification sent to a user, detailing its content, type, and read status.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity. (Primary Key)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID who is the recipient of this notification. (Relationship: UserProfile 1:N Notification)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or short summary of the notification."
+        },
+        "messageBody": {
+          "type": "string",
+          "description": "The full body text of the notification message."
+        },
+        "notificationType": {
+          "type": "string",
+          "description": "The category or type of notification (e.g., 'expertAssigned', 'newBookingRequest', 'paymentConfirmation', 'feedbackPrompt', 'systemAlert')."
+        },
+        "relatedBookingId": {
+          "type": "string",
+          "description": "Optional reference to a Booking ID if the notification is related to a specific booking. (Relationship: Booking 1:N Notification)"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates whether the user has marked the notification as read."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was generated and sent.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "messageBody",
+        "notificationType",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "AdminSettings": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminSettings",
+      "type": "object",
+      "description": "Stores global application settings adjustable by the owner admin, such as default commission and markup rates.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminSettings entity, expected to be a singleton (e.g., 'global'). (Primary Key)"
+        },
+        "defaultCommissionRate": {
+          "type": "number",
+          "description": "The default commission rate applied to an expert's base fee, expressed as a decimal (e.g., 0.15 for 15%)."
+        },
+        "defaultMarkupRate": {
+          "type": "number",
+          "description": "The default markup rate applied to material costs, expressed as a decimal (e.g., 0.20 for 20%)."
+        },
+        "lastUpdatedAt": {
+          "type": "string",
+          "description": "Timestamp when these admin settings were last modified.",
+          "format": "date-time"
+        },
+        "lastUpdatedByUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID of the owner admin who last updated these settings. (Relationship: UserProfile 1:N AdminSettings)"
+        }
+      },
+      "required": [
+        "id",
+        "defaultCommissionRate",
+        "defaultMarkupRate",
+        "lastUpdatedAt",
+        "lastUpdatedByUserId"
+      ]
+    },
+    "AIChatInteraction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AIChatInteraction",
+      "type": "object",
+      "description": "Logs individual interactions between a user (customer or expert) and the AI assistant, capturing user input and AI responses.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AIChatInteraction entity. (Primary Key)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile ID of the user interacting with the AI. (Relationship: UserProfile 1:N AIChatInteraction)"
+        },
+        "userRole": {
+          "type": "string",
+          "description": "The role of the user (customer or expert) during this AI interaction.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "userMessage": {
+          "type": "string",
+          "description": "The message or query provided by the user to the AI assistant."
+        },
+        "aiResponse": {
+          "type": "string",
+          "description": "The response generated by the AI assistant to the user's message."
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Optional reference to a Booking ID if the AI interaction is in the context of a specific booking. (Relationship: Booking 1:N AIChatInteraction)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this AI chat interaction occurred.",
+          "format": "date-time"
+        },
+        "anonymizedAt": {
+          "type": "string",
+          "description": "Timestamp when this AI interaction data will be or was anonymized, according to the 30-day policy. (Optional)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userRole",
+        "userMessage",
+        "aiResponse",
+        "createdAt"
+      ]
+    },
+    "BookingAISummary": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BookingAISummary",
+      "type": "object",
+      "description": "Stores the structured, AI-generated summary and details derived from the customer's job description for a specific booking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BookingAISummary, typically matching the Booking ID. (Primary Key, Foreign Key to Booking)"
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Reference to the Booking entity this AI summary is associated with. (Relationship: Booking 1:1 BookingAISummary)"
+        },
+        "originalCustomerDescription": {
+          "type": "string",
+          "description": "The original, raw job description provided by the customer before AI processing."
+        },
+        "aiGeneratedSummary": {
+          "type": "string",
+          "description": "A structured, concise summary of the job generated by the AI assistant."
+        },
+        "estimatedTools": {
+          "type": "array",
+          "description": "A list of tools estimated by the AI to be required for the job.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "estimatedMaterials": {
+          "type": "array",
+          "description": "A list of materials estimated by the AI to be required for the job.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "predictedCostRange": {
+          "type": "string",
+          "description": "An AI-predicted cost range for the job (e.g., '$100-$150')."
+        },
+        "safetyWarnings": {
+          "type": "array",
+          "description": "Any safety warnings or precautions suggested by the AI for this job.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendedExpertType": {
+          "type": "string",
+          "description": "An AI recommendation for a more specific expert type if the initial category was broad. (Optional)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this AI summary was generated.",
+          "format": "date-time"
+        },
+        "anonymizedAt": {
+          "type": "string",
+          "description": "Timestamp when this AI summary data will be or was anonymized, according to the 30-day policy. (Optional)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "originalCustomerDescription",
+        "aiGeneratedSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profiles, including personal details, role (customer|expert|admin), and preferences. The `userId` in the path ensures path-based ownership for private data. The `role` field is critical for authorization decisions within rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Auth UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/experts/{expertId}",
+        "definition": {
+          "entityName": "ExpertProfile",
+          "schema": {
+            "$ref": "#/backend/entities/ExpertProfile"
+          },
+          "description": "Stores expert-specific details such as service type, availability, and public ratings. `expertId` matches `userId`. Contains sensitive fields like `kycStatus` and `kycDocuments` (URLs) that are accessible only to the owner admin for verification, and the expert for updates. Other fields like `rating` and `isAvailable` are more widely readable.",
+          "params": [
+            {
+              "name": "expertId",
+              "description": "The unique identifier of the expert (same as UserProfile ID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Main collection for service bookings. Includes denormalized `customerId` and `expertId` for authorization independence, allowing direct `request.auth.uid` checks. Supports QAPs for listing user-specific bookings. Uses a single `status` field for explicit state modeling.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/chats/{bookingId}",
+        "definition": {
+          "entityName": "Chat",
+          "schema": {
+            "$ref": "#/backend/entities/Chat"
+          },
+          "description": "Represents a chat room for a specific booking. `id` matches `bookingId`. Includes denormalized `customerId` and `expertId` from the associated booking for authorization independence, crucial for rules checking participant access.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the booking, also serving as the chat room ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/chats/{bookingId}/messages/{messageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Subcollection for individual chat messages within a booking's chat room. Each message includes denormalized `customerId` and `expertId` of the chat participants for authorization independence. Messages are append-only (create operations are allowed, updates/deletes are not).",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the booking and parent chat room."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the chat message."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Subcollection for user-specific notifications. Path-based ownership (`userId`) provides strict privacy. Users can read and mark their own notifications as read.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Auth UID)."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/adminSettings/global",
+        "definition": {
+          "entityName": "AdminSettings",
+          "schema": {
+            "$ref": "#/backend/entities/AdminSettings"
+          },
+          "description": "Singleton document storing global application settings (e.g., default commission rates). Accessible only by the owner admin to ensure centralized control and a highly restricted security posture.",
+          "params": []
+        }
+      },
+      {
+        "path": "/users/{userId}/aiInteractions/{interactionId}",
+        "definition": {
+          "entityName": "AIChatInteraction",
+          "schema": {
+            "$ref": "#/backend/entities/AIChatInteraction"
+          },
+          "description": "Subcollection for logging user-specific interactions with the AI assistant. Path-based ownership (`userId`) ensures privacy for AI chat logs. Accessible by the user and the owner admin.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Auth UID)."
+            },
+            {
+              "name": "interactionId",
+              "description": "The unique identifier for the AI chat interaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}/aiSummaries/{summaryId}",
+        "definition": {
+          "entityName": "BookingAISummary",
+          "schema": {
+            "$ref": "#/backend/entities/BookingAISummary"
+          },
+          "description": "Subcollection for AI-generated summaries related to a specific booking. Each summary document includes denormalized `customerId` and `expertId` from the booking for authorization independence, allowing direct participant access checks.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the booking."
+            },
+            {
+              "name": "summaryId",
+              "description": "The unique identifier for the AI summary document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_ownerAdmin/{uid}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "A collection used for database-backed access control for the 'owner admin' role. The mere existence of a document at `/roles_ownerAdmin/{request.auth.uid}` grants owner admin privileges to that user. This implements 'existence over content' for global roles.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The unique identifier of the user (Firebase Auth UID) who holds the owner admin role."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to adhere strictly to the core design principles and strategy mandates, prioritizing Authorization Independence, Structural Segregation, and clear Access Modeling. \n\n**Authorization Independence via Denormalization:**\n*   **Bookings (`/bookings/{bookingId}`), Chats (`/chats/{bookingId}`), Chat Messages (`/chats/{bookingId}/messages/{messageId}`), and Booking AI Summaries (`/bookings/{bookingId}/aiSummaries/{summaryId}`)** are critical examples of denormalization. Each of these documents directly includes the `customerId` and `expertId` from the associated booking. This is crucial for security rules, as it allows rules to directly check `request.auth.uid == resource.data.customerId` or `request.auth.uid == resource.data.expertId` without requiring a `get()` call to a parent document. This eliminates hierarchical authorization dependencies, supports atomic operations, and makes debugging rules significantly easier.\n*   Path-based ownership, as seen in **User Profiles (`/users/{userId}`), Notifications (`/users/{userId}/notifications/{notificationId}`), and AI Interactions (`/users/{userId}/aiInteractions/{interactionId}`)**, inherently provides authorization independence. The `userId` wildcard in the path directly matches `request.auth.uid`, ensuring users only access their own data without external lookups.\n*   Global roles, specifically for the owner admin (`/roles_ownerAdmin/{uid}`), utilize the 'existence over content' strategy. Security rules can check `exists(/databases/$(database)/documents/roles_ownerAdmin/$(request.auth.uid))` for efficient and atomic role verification.\n\n**Query as Authorization Patterns (QAPs) and Secure `list` Operations:**\n*   **Structural Segregation** is heavily utilized to achieve homogeneous security postures. For instance:\n    *   `UserProfile` (`/users/{userId}`) is strictly private to the user.\n    *   `ExpertProfile` (`/experts/{expertId}`) holds public-facing expert details (rating, service type) alongside restricted data (KYC status, location updates, which have nuanced access rules).\n    *   `AdminSettings` (`/adminSettings/global`) is a singleton collection with exclusive owner-admin access.\n    *   `roles_ownerAdmin` (`/roles_ownerAdmin/{uid}`) serves only for owner-admin role verification, separating it from general user roles.\n*   For `list` operations on collections like **Bookings (`/bookings`)** and **Chats (`/chats`)**, the security rules will enforce that queries *must* include a `where` clause filtering by `customerId == request.auth.uid` or `expertId == request.auth.uid`. This prevents unauthorized users from listing all bookings or chats and ensures QAPs by forcing client queries to prove their authorization intent. The denormalized `customerId` and `expertId` fields in each document enable these efficient and secure `list` checks.\n*   For subcollections, such as `notifications` within `users/{userId}`, the path structure itself acts as the primary access control and filter. A user can only `list` notifications within their own `/users/{request.auth.uid}/notifications` path, implicitly satisfying the QAP.\n\nThis design minimizes complexity in security rules, makes authorization intent explicit, and supports robust `list` operations by either explicit filtering on denormalized fields or by leveraging path-based ownership for homogeneous data segments."
+  }
+}
