@@ -1,24 +1,28 @@
+
 "use client"
 
 import { useParams, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { useDoc, useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { useState } from 'react';
-import { Send, MapPin, ShieldCheck, CheckCircle2, Clock, Loader2, KeyRound, Star, MessageCircle } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Send, MapPin, ShieldCheck, CheckCircle2, Clock, Loader2, KeyRound, Star, MessageCircle, Mic, PhoneCall } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { GlassCard } from '@/components/ui/glass-card';
+import { ChatBubble } from '@/components/ui/chat-bubble';
 
 export default function BookingDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const { user } = useUser();
   const db = useFirestore();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const bookingRef = useMemoFirebase(() => id ? doc(db, 'bookings', id as string) : null, [db, id]);
   const { data: booking, isLoading: isBookingLoading } = useDoc(bookingRef);
 
@@ -28,6 +32,12 @@ export default function BookingDetailPage() {
   const [newMessage, setNewMessage] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages]);
 
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !user || !id) return;
@@ -61,158 +71,153 @@ export default function BookingDetailPage() {
     }
   };
 
-  if (isBookingLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  if (!booking) return <div className="min-h-screen pt-32 text-center">Booking not found.</div>;
+  if (isBookingLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
+  if (!booking) return <div className="min-h-screen pt-32 text-center text-xl font-black">Booking not found.</div>;
 
   const isExpert = user?.uid === booking.expertId;
   const isCustomer = user?.uid === booking.customerId;
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24 md:pb-20">
       <Navbar />
-      <div className="pt-32 px-6 max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
+      <div className="pt-32 px-6 max-w-7xl mx-auto grid md:grid-cols-3 gap-8 h-[calc(100vh-140px)]">
         
         {/* Left Column: Job Status & Details */}
-        <div className="md:col-span-1 space-y-6">
-          <Card className="glass neumorphic border-none">
-            <CardHeader>
+        <div className="md:col-span-1 space-y-6 overflow-y-auto pr-2">
+          <GlassCard className="border-none">
+            <CardHeader className="p-0 mb-6">
               <div className="flex justify-between items-center">
                 <Badge variant="secondary" className={cn(
-                  "bg-primary/10 text-primary",
-                  booking.status === 'completed' && "bg-green-500/10 text-green-500",
-                  booking.status === 'enroute' && "bg-blue-500/10 text-blue-500"
+                  "px-4 py-1 rounded-full font-black text-[10px] uppercase tracking-widest",
+                  booking.status === 'completed' ? "bg-green-500/20 text-green-500" : "bg-primary/20 text-primary"
                 )}>
-                  {booking.status.toUpperCase()}
+                  {booking.status}
                 </Badge>
                 {isCustomer && booking.status !== 'completed' && (
-                  <div className="text-xs text-muted-foreground flex items-center gap-1">
-                    <KeyRound className="w-3 h-3" /> OTP: <span className="font-bold text-foreground">{booking.otp}</span>
+                  <div className="flex items-center gap-2 glass px-3 py-1 rounded-full text-[10px] font-black">
+                    <KeyRound className="w-3 h-3" /> OTP: <span className="text-primary">{booking.otp}</span>
                   </div>
                 )}
               </div>
-              <CardTitle className="text-xl mt-4">{booking.serviceCategory}</CardTitle>
+              <CardTitle className="text-3xl font-black mt-4">{booking.serviceCategory}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                <Clock className="w-4 h-4" /> Created {new Date(booking.createdAt?.seconds * 1000).toLocaleTimeString()}
+            <CardContent className="p-0 space-y-6">
+              <div className="flex items-center gap-3 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                <Clock className="w-4 h-4" /> Booked {new Date(booking.createdAt?.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
               </div>
-              <div className="p-4 glass rounded-xl bg-primary/5">
-                <p className="text-sm italic">"{booking.description}"</p>
+              <div className="p-6 glass rounded-[2rem] bg-primary/5 neumorphic-inset">
+                <p className="text-lg font-medium italic">"{booking.description}"</p>
               </div>
 
-              {/* Expert Actions */}
-              <div className="pt-4 border-t space-y-4">
+              {/* Action Area */}
+              <div className="pt-6 border-t border-white/10 space-y-6">
                 {isExpert && booking.status === 'accepted' && (
-                  <Button className="w-full rounded-full" onClick={() => handleUpdateStatus('enroute')}>Start En-Route</Button>
+                  <Button className="w-full h-16 rounded-[1.5rem] font-black bg-premium-gradient shadow-2xl" onClick={() => handleUpdateStatus('enroute')}>Start En-Route</Button>
                 )}
                 
-                {isExpert && booking.status === 'enroute' && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold uppercase text-muted-foreground">Arrived? Enter Customer OTP</p>
+                {isExpert && (booking.status === 'enroute' || booking.status === 'started') && (
+                  <div className="space-y-4">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-center opacity-50">Mutual OTP Verification</p>
                     <div className="flex gap-2">
-                      <Input placeholder="Enter OTP" value={otpInput} onChange={(e) => setOtpInput(e.target.value)} className="glass" />
-                      <Button onClick={() => verifyOtp('started')} disabled={isVerifying}>Verify</Button>
-                    </div>
-                  </div>
-                )}
-
-                {isExpert && booking.status === 'started' && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-bold uppercase text-muted-foreground">Job Finished? Enter OTP again</p>
-                    <div className="flex gap-2">
-                      <Input placeholder="Enter OTP" value={otpInput} onChange={(e) => setOtpInput(e.target.value)} className="glass" />
-                      <Button onClick={() => verifyOtp('completed')} disabled={isVerifying} className="bg-green-500 hover:bg-green-600">Finish</Button>
+                      <Input placeholder="Enter OTP" value={otpInput} onChange={(e) => setOtpInput(e.target.value)} className="glass h-14 rounded-2xl text-center text-xl font-bold tracking-[0.5em]" />
+                      <Button onClick={() => verifyOtp(booking.status === 'enroute' ? 'started' : 'completed')} disabled={isVerifying} className="h-14 px-8 rounded-2xl bg-premium-gradient shadow-lg font-black">Verify</Button>
                     </div>
                   </div>
                 )}
 
                 {booking.status === 'completed' && (
-                  <div className="text-center p-4 bg-green-500/10 rounded-xl">
-                    <CheckCircle2 className="w-10 h-10 text-green-500 mx-auto mb-2" />
-                    <div className="font-bold text-green-700">Job Completed</div>
-                    <div className="text-xs text-green-600">A digital invoice has been sent to the customer.</div>
+                  <div className="text-center p-8 bg-green-500/10 rounded-[2rem] border border-green-500/20">
+                    <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto mb-4" />
+                    <div className="font-black text-2xl mb-1">Job Complete</div>
+                    <p className="text-sm font-medium text-green-700/60">Payment and invoice details are available in history.</p>
                   </div>
                 )}
               </div>
             </CardContent>
-          </Card>
+          </GlassCard>
 
-          <Card className="glass neumorphic border-none">
-            <CardContent className="p-6">
-              <h3 className="font-bold text-sm uppercase tracking-widest mb-4">Location Tracking</h3>
-              <div className="h-48 bg-muted rounded-2xl flex items-center justify-center text-muted-foreground relative overflow-hidden">
+          <GlassCard className="p-8">
+            <h3 className="font-black text-xs uppercase tracking-[0.2em] mb-6 opacity-50">Live Tracker</h3>
+            <div className="h-48 bg-muted/30 rounded-[2rem] flex flex-col items-center justify-center relative overflow-hidden shadow-neumorphic-sm">
+                <div className="absolute inset-0 shimmer opacity-20" />
                 {booking.status === 'enroute' || booking.status === 'started' ? (
                   <>
-                    <MapPin className="w-8 h-8 text-primary animate-bounce" />
-                    <span className="text-xs absolute bottom-4">Expert is on-site / en route</span>
+                    <MapPin className="w-10 h-10 text-primary animate-bounce relative z-10" />
+                    <span className="text-[10px] font-black uppercase tracking-widest mt-4 relative z-10">Real-time Location Active</span>
                   </>
                 ) : (
-                  <span className="text-xs text-center px-4">Tracking will be active when the expert is en route.</span>
+                  <span className="text-xs font-bold text-center px-10 opacity-30">Tracking will activate when expert begins journey.</span>
                 )}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+          </GlassCard>
         </div>
 
         {/* Right Column: Chat Interface */}
-        <div className="md:col-span-2">
-          <Card className="glass neumorphic border-none h-[600px] flex flex-col">
-            <CardHeader className="border-b border-white/10 flex flex-row items-center justify-between">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-green-500" /> 
-                Secure Job Chat
-              </CardTitle>
-              {booking.status === 'completed' && (
-                 <Button variant="outline" size="sm" className="rounded-full glass h-8 text-xs">
-                    <Star className="w-3 h-3 mr-1" /> Rate Experience
-                 </Button>
-              )}
+        <div className="md:col-span-2 h-full">
+          <GlassCard className="h-full flex flex-col p-0 shadow-2xl">
+            <CardHeader className="p-8 border-b border-white/10 flex flex-row items-center justify-between bg-white/5 dark:bg-black/5">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-premium-gradient flex items-center justify-center text-white shadow-xl">
+                    <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                    <CardTitle className="text-xl font-black uppercase tracking-widest">Secure Room</CardTitle>
+                    <div className="text-[10px] font-bold text-green-500 flex items-center gap-1">
+                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Encrypted Session
+                    </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                 <Button variant="ghost" size="icon" className="rounded-full glass"><PhoneCall className="w-4 h-4" /></Button>
+                 {booking.status === 'completed' && (
+                    <Button variant="outline" size="sm" className="rounded-full glass h-10 px-6 font-bold">
+                        <Star className="w-4 h-4 mr-2 text-yellow-500" /> Rate
+                    </Button>
+                 )}
+              </div>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col p-0">
-              <ScrollArea className="flex-1 p-6">
+            <CardContent className="flex-1 flex flex-col p-0 overflow-hidden relative">
+              <ScrollArea className="flex-1 p-8">
                 <div className="space-y-4">
                   {messages?.sort((a,b) => a.createdAt?.seconds - b.createdAt?.seconds).map((msg: any) => (
-                    <div key={msg.id} className={cn(
-                      "flex flex-col max-w-[80%]",
-                      msg.senderId === user?.uid ? "ml-auto items-end" : "mr-auto items-start"
-                    )}>
-                      <div className={cn(
-                        "px-4 py-2 rounded-2xl text-sm",
-                        msg.senderId === user?.uid 
-                          ? "bg-primary text-white rounded-tr-none" 
-                          : "glass text-foreground rounded-tl-none"
-                      )}>
-                        {msg.text}
-                      </div>
-                      <span className="text-[10px] text-muted-foreground mt-1">
-                        {msg.senderRole === 'expert' ? 'Expert' : 'Customer'} • {msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Sending...'}
-                      </span>
-                    </div>
+                    <ChatBubble 
+                        key={msg.id}
+                        text={msg.text}
+                        senderRole={msg.senderRole}
+                        isMe={msg.senderId === user?.uid}
+                        timestamp={msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Sending...'}
+                    />
                   ))}
+                  <div ref={scrollRef} />
                   {(!messages || messages.length === 0) && (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-12">
-                       <MessageCircle className="w-12 h-12 mb-2 opacity-20" />
-                       <p className="text-sm">Start a conversation with your expert.</p>
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-20 opacity-20">
+                       <MessageCircle className="w-24 h-24 mb-6" />
+                       <p className="text-xl font-black uppercase tracking-widest">New Conversation</p>
                     </div>
                   )}
                 </div>
               </ScrollArea>
               
-              <div className="p-4 border-t border-white/10 glass flex gap-2">
-                <Input 
-                  placeholder="Type a message..." 
-                  className="glass border-none neumorphic-inset"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                  disabled={booking.status === 'completed'}
-                />
-                <Button size="icon" className="rounded-full shrink-0" onClick={handleSendMessage} disabled={booking.status === 'completed'}>
-                  <Send className="w-4 h-4" />
+              <div className="p-8 glass dark:bg-black/20 border-t border-white/10 flex gap-4">
+                <div className="relative flex-1">
+                    <Input 
+                      placeholder="Type a secure message..." 
+                      className="h-16 rounded-[2rem] glass border-none neumorphic-inset px-8 text-lg pr-16"
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      disabled={booking.status === 'completed'}
+                    />
+                    <button className="absolute right-4 top-1/2 -translate-y-1/2 text-primary hover:scale-110 active:scale-90 transition-all">
+                        <Mic className="w-6 h-6" />
+                    </button>
+                </div>
+                <Button size="icon" className="w-16 h-16 rounded-full shrink-0 bg-premium-gradient shadow-xl hover:rotate-12 transition-transform" onClick={handleSendMessage} disabled={booking.status === 'completed'}>
+                  <Send className="w-6 h-6" />
                 </Button>
               </div>
             </CardContent>
-          </Card>
+          </GlassCard>
         </div>
 
       </div>

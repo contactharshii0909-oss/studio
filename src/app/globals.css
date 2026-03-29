@@ -1,69 +1,74 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 255 30% 95%; /* #F0EDF6 - Light Lavender */
-    --foreground: 260 20% 10%;
+    --background: 210 20% 98%; /* #f8f9fb */
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 260 20% 15%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 260 20% 15%;
-    --primary: 263 75% 54%; /* #7533E0 - Muted Indigo */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 239 100% 75%; /* #7F82FF - Blue-Violet */
-    --secondary-foreground: 263 75% 10%;
-    --muted: 255 20% 90%;
-    --muted-foreground: 260 10% 40%;
-    --accent: 255 30% 92%;
-    --accent-foreground: 263 75% 40%;
-    --destructive: 0 84% 60%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 263 75% 54%; /* #7533E0 */
+    --primary-foreground: 210 40% 98%;
+    --secondary: 239 100% 75%; /* #7F82FF */
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 263 20% 88%;
-    --input: 263 20% 88%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
     --ring: 263 75% 54%;
     --radius: 1rem;
   }
 
   .dark {
-    --background: 260 25% 5%;
-    --foreground: 255 30% 95%;
-    --card: 260 25% 10%;
-    --card-foreground: 255 30% 95%;
-    --popover: 260 25% 10%;
-    --popover-foreground: 255 30% 95%;
+    --background: 222 47% 6%; /* #0f172a / #111827 approx */
+    --foreground: 210 40% 98%;
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 9%;
+    --popover-foreground: 210 40% 98%;
     --primary: 263 75% 65%;
-    --primary-foreground: 260 25% 5%;
+    --primary-foreground: 222 47% 6%;
     --secondary: 239 100% 80%;
-    --secondary-foreground: 260 25% 10%;
-    --muted: 260 20% 20%;
-    --muted-foreground: 255 10% 70%;
-    --accent: 260 20% 15%;
-    --accent-foreground: 255 30% 95%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 255 30% 95%;
-    --border: 260 20% 20%;
-    --input: 260 20% 20%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
     --ring: 263 75% 65%;
   }
 }
 
 @layer components {
   .glass {
-    @apply backdrop-blur-xl bg-white/40 border border-white/20 shadow-xl;
+    @apply backdrop-blur-xl bg-white/40 dark:bg-black/40 border border-white/20 dark:border-white/10 shadow-xl;
   }
   
   .neumorphic {
-    @apply shadow-[8px_8px_16px_rgba(0,0,0,0.05),-8px_-8px_16px_rgba(255,255,255,0.8)] border border-white/10;
+    @apply shadow-[8px_8px_16px_rgba(0,0,0,0.05),-8px_-8px_16px_rgba(255,255,255,0.8)] dark:shadow-[8px_8px_16px_rgba(0,0,0,0.4),-4px_-4px_8px_rgba(255,255,255,0.05)] border border-white/10;
   }
 
   .neumorphic-inset {
-    @apply shadow-[inset_4px_4px_8px_rgba(0,0,0,0.05),inset_-4px_-4px_8px_rgba(255,255,255,0.8)] border-none bg-transparent;
+    @apply shadow-[inset_4px_4px_8px_rgba(0,0,0,0.05),inset_-4px_-4px_8px_rgba(255,255,255,0.8)] dark:shadow-[inset_4px_4px_8px_rgba(0,0,0,0.4),inset_-4px_-4px_8px_rgba(255,255,255,0.05)] border-none bg-transparent;
   }
 
-  .glow-border {
-    @apply border border-primary/20 hover:border-primary/50 transition-colors duration-300;
+  .btn-premium {
+    @apply rounded-full px-8 h-12 font-bold transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg;
+  }
+
+  .bg-premium-gradient {
+    @apply bg-gradient-to-br from-[#7533E0] to-[#7F82FF];
   }
 }
 
@@ -72,6 +77,32 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased selection:bg-primary/20 selection:text-primary;
+    @apply bg-background text-foreground font-body antialiased selection:bg-primary/20 selection:text-primary transition-colors duration-300;
   }
+}
+
+.animate-ripple {
+  animation: ripple 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }

@@ -1,3 +1,4 @@
+
 "use client"
 
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import {
 import { useUser, useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -43,8 +45,8 @@ export function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between h-16 px-6 glass border-b border-white/20">
       <div className="flex items-center gap-8">
         <Link href="/" className="text-xl font-bold tracking-tight text-primary flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white shadow-lg">Q</div>
-          <span>QuickServe</span>
+          <div className="w-8 h-8 rounded-lg bg-premium-gradient flex items-center justify-center text-white shadow-lg">Q</div>
+          <span className="hidden sm:inline">QuickServe</span>
         </Link>
         
         {user && (
@@ -67,13 +69,14 @@ export function Navbar() {
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
         {!user ? (
           <div className="flex gap-2">
-            <Button variant="ghost" asChild>
+            <Button variant="ghost" asChild className="rounded-full">
               <Link href="/login">Login</Link>
             </Button>
-            <Button variant="secondary" asChild>
+            <Button variant="default" asChild className="rounded-full bg-premium-gradient text-white border-none">
               <Link href="/login">Get Started</Link>
             </Button>
           </div>
@@ -81,7 +84,7 @@ export function Navbar() {
           <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 border border-primary/20 bg-white/50 overflow-hidden">
+                <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 border border-primary/20 bg-white/50 dark:bg-black/20 overflow-hidden">
                   <User className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
